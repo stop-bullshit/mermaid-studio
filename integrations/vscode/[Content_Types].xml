@@ -5,4 +5,5 @@
   <Default Extension="css" ContentType="text/css" />
   <Default Extension="txt" ContentType="text/plain" />
   <Default Extension="vsixmanifest" ContentType="text/xml" />
+  <Default Extension="cjs" ContentType="application/javascript" />
 </Types>

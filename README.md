@@ -1,31 +1,20 @@
 # Mermaid Studio · Mermaid 调色台
 
-把一张 Mermaid 图粘进浏览器，选好配色后复制为可编辑的 Markdown，或导出 SVG、PNG。也可以直接为 VS Code 和 Typora 安装样式，让已有文档里的流程图使用同一套配色。
+粘贴 Mermaid 源码，调整配色和布局，再复制为可编辑的 Markdown，或导出 SVG、PNG。想直接预览已有文档，可以使用 VS Code 和 Typora 的配套样式与自动预览功能。
 
 **[打开在线调色台](https://stop-bullshit.github.io/mermaid-studio/)** · [下载离线 HTML](https://github.com/stop-bullshit/mermaid-studio/releases/latest/download/Mermaid-Studio.html) · [下载完整主题包](https://github.com/stop-bullshit/mermaid-studio/releases/latest/download/Mermaid-Studio-Kit.zip)
 
-![同一张申请流程图的浅蓝和深紫两种配色，审核分支分别为绿色和橙色](docs/preview.png)
+![Mermaid 调色台的源码区与实时预览区](docs/studio.png)
 
-## 在编辑器里使用
+## 调整工作区
 
-| 使用场景 | 安装方式 | 详细说明 |
-| --- | --- | --- |
-| VS Code 内置 Markdown 预览 | 从 [VSIX 文件](https://github.com/stop-bullshit/mermaid-studio/releases/download/v1.1.0/codex-mermaid-style-1.1.0.vsix) 安装纯 CSS 扩展，或给工作区配置 `markdown.styles` | [VS Code 指南](docs/vscode.md) |
-| Markdown Preview Enhanced | 在 `mermaidConfig` 中合并[浅色蓝](themes/blue-light.json)或[深色蓝](themes/blue-dark.json)主题 | [MPE 指南](docs/vscode.md#markdown-preview-enhanced) |
-| Typora | 把 [Mermaid 专用 CSS](integrations/typora/mermaid.css) 追加到主题目录的 `base.user.css`，保存后完全重启。包含编辑时预览被裁切的修复 | [Typora 指南](docs/typora.md) |
-| 其他 Markdown 编辑器 | 使用带主题的代码块，或在支持内联 SVG 的预览里引入[通用蓝色样式](integrations/mermaid.css) | [流程图示例](examples/flowchart.md) · [时序图示例](examples/sequence.md) |
-
-安装后打开[验证文档](examples/preview.md)。默认节点应为蓝色，带 `:::decision` 的节点显示为虚线圆角框。标准的 `B{判断}` 在编辑器中仍可显示为菱形。
-
-### 长文本和多分支
-
-在调色台里载入「长文本与多分支」，点击预览区下方的「复制 ELK 版」，再粘贴到 VS Code 或 Typora。也可以直接复制[文章发布流程示例](examples/elk.md)的整个代码块。
-
-这份代码块包含 ELK 布局、196 像素换行宽度和节点内边距。编辑器样式负责颜色、开放式箭头以及测量文字时的行距。使用 `:::wide` 可以让多行节点等宽，用 `<br/>` 可以指定换行位置。旧文档只安装 CSS 就能获得新箭头和配色，连线走向仍取决于图里的布局设置。
+- **调整宽度**　左右拖动源码和预览之间的分隔线，或在分隔线获得焦点后按左右方向键。双击分隔线恢复默认宽度。
+- **只看图表**　点击工具栏的「隐藏源码」，预览区会占满可用宽度。点击「显示源码」可恢复原来的文字和面板宽度。窄屏下两个面板上下排列，仍可收起源码。
+- **离线使用**　用浏览器打开下载的 `Mermaid-Studio.html`，无需安装 Node.js。图表在浏览器内处理，应用不会上传图表源码。刷新或关闭页面前请先保存源码。
 
 ## 试一张图
 
-复制以下源码到[调色台](https://stop-bullshit.github.io/mermaid-studio/)，或在编辑器里放入 `mermaid` 代码块。
+将下面的内容粘贴进调色台，选择「Codex 风格」。也可以载入「长文本与多分支」示例，查看分流、汇合和换行效果。
 
 ```text
 flowchart LR
@@ -34,20 +23,40 @@ flowchart LR
     B -->|否| D[退回补充]:::orange
 ```
 
-整图有蓝、绿、黄、橙、粉、紫、灰 7 种配色，每种分浅色和深色，共 [14 份主题 JSON](themes/)。流程图可单独给节点加 `:::blue`、`:::green`、`:::yellow`、`:::orange`、`:::pink`、`:::purple`、`:::gray` 或 `:::red`。可从[多色示例](examples/multicolor.md)复制写法。
+![同一张申请流程图的浅蓝和深紫两种配色](docs/preview.png)
 
-### 选择导出方式
+整图有蓝、绿、黄、橙、粉、紫、灰 7 种配色，每种都有浅色和深色，共 [14 份主题 JSON](themes/)。给节点加 `:::blue`、`:::green`、`:::yellow`、`:::orange`、`:::pink`、`:::purple`、`:::gray` 或 `:::red` 可以单独指定颜色。[查看多色示例](examples/multicolor.md)
 
-- **继续编辑**　选择「通用 Markdown」预览，点击「复制 Markdown」或「下载 .md」。图内 YAML 需要渲染器支持。若宿主过滤了主题或 CSS，部分样式可能不会显示。
-- **沿用编辑器配色**　点击「复制 ELK 版」。此操作保留流程图正文及已有的颜色标记，附上布局参数。它不会把标准菱形自动改为虚线判断框。
-- **保留排版**　选择「Codex 风格」。调色台会用 ELK 排列流程图，调整判断框、箭头和分支标签。导出 SVG 可保留矢量图形，导出 PNG 可固定字体外观。
-- **离线使用**　下载单文件 HTML 后用浏览器打开，无需安装 Node.js。图表在浏览器内处理，应用不会上传图表源码。关闭或刷新前请先保存。在线版首次加载时需要从 GitHub Pages 获取页面。
+## 选择导出方式
 
-一次处理一张图。导入已有配置时会保留标题和图的主体，替换主题及布局设置。旧式 `%%{init}%%` 指令需要先移除。不同版本或主题的编辑器可能采用不同的连线路径和节点间距。
+| 用途 | 操作 |
+| --- | --- |
+| 在支持图内主题的编辑器中继续修改 | 选择「通用 Markdown」预览，再点「复制 Markdown」或「下载 .md」。编辑器需要支持图内 YAML 和相应的样式。 |
+| 沿用编辑器中安装的配色 | 点击「复制 ELK 版」。它会为流程图附上布局、换行宽度和内边距，保留正文及颜色标记。希望判断框始终使用虚线圆角样式时，写成 `B[检查通过？]:::decision`。 |
+| 分享当前排版 | 导出 SVG 可保留矢量图形。接收方的软件无法显示 SVG 中的文字或需要固定字体外观时，选 PNG。 |
+
+一次处理一张图。已有文档可粘贴单个完整的 `mermaid` 代码块，旧式 `%%{init}%%` 指令需先移除。两种 Markdown 导出会应用不同的配置，建议保留原始文档。
+
+## 在编辑器里使用
+
+| 预览环境 | 只用样式或主题 | 自动预览 |
+| --- | --- | --- |
+| [VS Code 内置预览](docs/vscode.md) | 工作区设置 `markdown.styles` 加载 [CSS](integrations/vscode/mermaid.css) | 安装 [1.2.2 VSIX](https://github.com/stop-bullshit/mermaid-studio/releases/download/v1.2.2/codex-mermaid-style-1.2.2.vsix)，包含样式和本地 Markdown 解析代码 |
+| [Markdown Preview Enhanced](docs/vscode.md#markdown-preview-enhanced) | 在 `mermaidConfig` 合并 [主题 JSON](themes/) | 配好主题后，按需合并 [解析脚本](integrations/mpe/parser.js) |
+| [Typora](docs/typora.md) | 把 [专用 CSS](integrations/typora/mermaid.css) 追加到用户主题，含编辑时预览被裁切的修复 | 可选 [非官方模块](integrations/typora/preview.js)，需要修改安装目录的启动页，安装前请先阅读指南 |
+| 其他 Markdown 编辑器 | 使用带主题的[流程图](examples/flowchart.md)或[时序图](examples/sequence.md)，或给内联 SVG 预览加载[通用样式](integrations/mermaid.css) | 由编辑器提供 |
+
+安装后打开[验证文档](examples/preview.md)。普通 `flowchart` 和 `graph` 代码块启用自动预览后，标准判断节点可显示成虚线圆角框，源文件保持不变。仅启用 CSS 时，`B{判断}` 保留菱形。时序图不做判断节点转换。
+
+### 长文本和连线
+
+v1.2.2 的调色台使用 Mermaid 12.4.1 内建的 ELK。在「Codex 风格」下，默认采用 `LEFTUP` 对齐并启用 `straightenEdges`，尽量减少进入节点前的短折线。遇到其他节点、分支标签或密集的汇合路径时，连线仍可能转弯。不同编辑器的 Mermaid 版本、字体和图内设置也会影响布局。
+
+如果只安装了 CSS，可以复制[文章发布流程示例](examples/elk.md)中的完整代码块，保留 `flowchart` 上方的 YAML 配置。用 `:::wide` 为长文本节点预留宽度，用 `<br/>` 指定换行位置。
 
 ## 本地构建
 
-使用 Node.js 20 或更高版本。在仓库根目录运行以下命令。
+使用 Node.js 22.12.0 或更高版本。在仓库根目录运行以下命令。
 
 ```sh
 npm ci
@@ -55,9 +64,9 @@ npm run build
 npm test
 ```
 
-双击 `docs/index.html` 即可预览。主题和示例在 `src/theme.mjs`，渲染及导出逻辑在 `src/app.mjs`。构建会更新单文件页面、`themes/` 和第三方许可清单。GitHub Pages 从 `main` 分支的 `/docs` 目录发布。
+双击 `docs/index.html` 即可预览。主题和示例位于 `src/theme.mjs`，流程图预处理在 `src/flow.cjs`，渲染和导出在 `src/app.mjs`。GitHub Pages 从 `main` 分支的 `/docs` 发布。
 
-要生成完整主题包和 VSIX，在构建完成后运行 `pwsh -File scripts/package.ps1`，产物保存在 `dist/`。
+要打包离线版、主题、编辑器模块和 VSIX，构建完成后运行 `pwsh -File scripts/package.ps1`，产物保存在 `dist/`。
 
 ## 许可
 

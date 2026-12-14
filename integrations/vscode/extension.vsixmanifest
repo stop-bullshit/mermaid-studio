@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
-  <!-- 注册仅提供 Markdown 预览样式的本地扩展 -->
+  <!-- 注册提供 Markdown 自动预览的本地扩展 -->
   <Metadata>
-    <Identity Language="zh-CN" Id="codex-mermaid-style" Version="1.1.0" Publisher="local-preview" />
-    <DisplayName>Codex Mermaid 样式（本地）</DisplayName>
-    <Description xml:space="preserve">为内置 Markdown 预览中的 Mermaid 流程图和时序图应用明暗样式，仅包含 CSS。</Description>
+    <Identity Language="zh-CN" Id="codex-mermaid-style" Version="1.2.2" Publisher="local-preview" />
+    <DisplayName>Mermaid 自动预览（本地）</DisplayName>
+    <Description xml:space="preserve">为普通流程图自动应用 ELK、虚线判断框和开放式箭头，保留 Markdown 原文。</Description>
     <Categories>Other</Categories>
     <Properties>
       <Property Id="Microsoft.VisualStudio.Code.Engine" Value="^1.104.0" />
       <Property Id="Microsoft.VisualStudio.Code.ExtensionKind" Value="ui,workspace" />
-      <Property Id="Microsoft.VisualStudio.Code.ExecutesCode" Value="false" />
+      <Property Id="Microsoft.VisualStudio.Code.ExecutesCode" Value="true" />
     </Properties>
   </Metadata>
   <Installation><InstallationTarget Id="Microsoft.VisualStudio.Code" /></Installation>

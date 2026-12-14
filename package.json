@@ -1,20 +1,19 @@
 {
   "name": "mermaid-studio",
-  "version": "1.1.0",
+  "version": "1.2.2",
   "description": "Mermaid 调色台与 Markdown 图表主题",
   "license": "MIT",
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12.0"
   },
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node --test"
   },
   "dependencies": {
-    "@mermaid-js/layout-elk": "0.2.3",
-    "mermaid": "11.16.0",
+    "mermaid": "12.4.1",
     "yaml": "2.9.1"
   },
   "devDependencies": {

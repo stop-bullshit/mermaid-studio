@@ -41,9 +41,22 @@ main{max-width:1720px;margin:auto;padding:0 clamp(16px,3vw,52px)}
 .mode{padding:3px;border:1px solid var(--hair);border-radius:10px;background:var(--hover);display:flex}
 .mode button{height:30px;border:0;background:transparent;color:var(--quiet);font-size:13px}
 .mode button[aria-pressed="true"]{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px #10203815;border-radius:7px;font-weight:600}
-.workspace{border:1px solid var(--hair);border-radius:14px;overflow:hidden;background:var(--paper);display:grid;grid-template-columns:minmax(300px,34%) minmax(0,1fr);height:calc(100dvh - 235px);min-height:510px;box-shadow:0 3px 8px #183d6205}
+/* 源码开关保留在面板外，收起后仍可直接恢复 */
+#toggleSource{height:38px;padding:0 12px;font-size:13px}
+#toggleSource[aria-expanded="false"]{color:var(--focus);background:var(--tip)}
+#toggleSource[aria-expanded="false"] .arrow{transform:scaleX(-1);transform-origin:15px 12px}
+.workspace{border:1px solid var(--hair);border-radius:14px;overflow:hidden;background:var(--paper);display:grid;grid-template-columns:var(--source-width,34%) 1px minmax(0,1fr);height:calc(100dvh - 235px);min-height:510px;box-shadow:0 3px 8px #183d6205}
+.workspace.is-collapsed{grid-template-columns:minmax(0,1fr)}
 section{display:grid;grid-template-rows:54px minmax(0,1fr) auto;min-height:0;min-width:0}
-section+section{border-left:1px solid var(--hair)}
+/* 分隔线外扩为可触控区域，中间的把手提示可以拖动 */
+#splitter{position:relative;z-index:1;justify-self:center;width:15px;cursor:col-resize;touch-action:none;user-select:none;outline:none}
+#splitter::before,#splitter::after{content:"";position:absolute;left:50%;transform:translateX(-50%)}
+#splitter::before{inset-block:0;width:1px;background:var(--hair)}
+#splitter::after{top:calc(50% - 21px);width:12px;height:42px;border-radius:7px;border:1px solid var(--hair);background:linear-gradient(var(--quiet),var(--quiet)) 4px center/1px 15px no-repeat,linear-gradient(var(--quiet),var(--quiet)) 7px center/1px 15px no-repeat,var(--paper);box-shadow:0 1px 3px #183d6212}
+#splitter:is(:hover,:focus-visible,.dragging)::before{background:var(--focus);width:2px}
+#splitter:is(:hover,:focus-visible,.dragging)::after{border-color:var(--focus);background-color:var(--tip)}
+#splitter:focus-visible::after{outline:2px solid var(--focus);outline-offset:2px}
+.workspace:has(.dragging) *{user-select:none;cursor:col-resize}
 .bar{padding:0 19px;border-bottom:1px solid var(--hair)}
 .bar select,.bar button{height:30px;font-size:13px}
 .bar select{padding:0 6px;max-width:136px}
@@ -74,13 +87,25 @@ dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:38vh;overflow:
 dialog textarea{height:36vh;border:1px solid var(--hair);padding:10px}
 /* 窄屏将画布放在源码下方 */
 @media(max-width:860px){
- header{flex-wrap:wrap;gap:13px}.controls{min-height:0}.workspace{height:auto;grid-template-columns:1fr;grid-template-rows:335px minmax(480px,65dvh)}section+section{border-left:0;border-top:1px solid var(--hair)}
+ header{flex-wrap:wrap;gap:13px}.controls{min-height:0;gap:12px}.workspace{height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:335px minmax(480px,65dvh)}
+ #splitter{display:none}.workspace:not(.is-collapsed) #previewPanel{border-top:1px solid var(--hair)}
+ .workspace.is-collapsed{grid-template-rows:minmax(480px,calc(100dvh - 280px))}
  .bar,.status{padding-left:13px;padding-right:13px}.actions{flex-wrap:wrap}.mode{flex:1}.mode button{flex:1}
+}
+@media(max-width:780px){
+ .controls>.row{width:100%;justify-content:space-between}
+ .mode button,#toggleSource{padding:0 9px}
 }
 @media(max-width:520px){
  .actions{width:100%;gap:6px}.actions button{padding:0 10px;font-size:13px;flex:1}.actions .icon{display:none}
  .controls>.row{width:100%;justify-content:space-between;gap:5px}#colors{gap:10px}#colors button{width:19px;height:19px}
  .status{font-size:12px}.bar .row{gap:0}#lines{min-width:32px;padding-right:10px}textarea,#lines{font-size:13px}.bar{padding:0 10px}.minor{font-size:12px}
+}
+@media(max-width:380px){
+ #toggleSource .icon{display:none}#toggleSource,.mode button{padding:0 6px;font-size:12px}
+ .status{gap:7px;padding-inline:10px}.status button{font-size:12px}
+ .actions button{padding-inline:5px;font-size:12px}.bar button{padding-inline:6px}
+ #colors{gap:8px}#colors button{width:17px;height:17px}#palette{width:auto}#mode{padding-inline:3px}
 }
 </style>
 </head>
@@ -99,15 +124,25 @@ dialog textarea{height:36vh;border:1px solid var(--hair);padding:10px}
 <main>
   <div class="controls">
     <div class="row"><div id="colors" role="group" aria-label="图表配色"></div><span class="minor" id="palette"></span><button id="mode" class="bare" aria-pressed="false">深色</button></div>
-    <div class="mode" role="group" aria-label="渲染方式"><button id="enhanced" aria-pressed="true">Codex 风格</button><button id="plain" aria-pressed="false">通用 Markdown</button></div>
+    <div class="row">
+      <button id="toggleSource" type="button" aria-expanded="true" aria-controls="sourcePanel">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="M9 4v16"/><path class="arrow" d="M16.5 9l-3 3 3 3"/></svg>
+        <span>隐藏源码</span>
+      </button>
+      <div class="mode" role="group" aria-label="渲染方式"><button id="enhanced" aria-pressed="true">Codex 风格</button><button id="plain" aria-pressed="false">通用 Markdown</button></div>
+    </div>
   </div>
-  <div class="workspace">
-    <section>
+  <div id="workspace" class="workspace">
+    <section id="sourcePanel" aria-label="Mermaid 源码">
       <div class="bar"><h2><label for="source">Mermaid 源码</label></h2><select aria-label="载入示例" id="example"><option value="">载入示例</option><option value="flow">分支流程图</option><option value="elk">长文本与多分支</option><option value="multicolor">多色节点</option><option value="sequence">时序图</option><option value="group">分组流程图</option></select></div>
       <div class="edit"><pre id="lines" aria-hidden="true"></pre><textarea id="source" wrap="off" spellcheck="false" placeholder="粘贴一张 Mermaid 图或代码块"></textarea></div>
       <div class="status"><span id="count"></span><button class="bare" id="md" disabled>下载 .md</button><button class="bare" id="json" disabled>下载主题 JSON</button></div>
     </section>
-    <section>
+    <!-- 支持鼠标、触屏和键盘的源码区分隔线 -->
+    <div id="splitter" role="separator" tabindex="0" aria-label="调整源码宽度"
+         aria-orientation="vertical" aria-controls="sourcePanel" aria-valuenow="34"
+         title="左右拖动调整宽度，双击恢复默认比例"></div>
+    <section id="previewPanel" aria-label="实时预览">
       <div class="bar"><h2>实时预览</h2><div class="row"><button id="out" class="bare" aria-label="缩小">−</button><button id="zoom" class="bare" title="点击恢复原始尺寸">100%</button><button id="in" class="bare" aria-label="放大">＋</button><button id="fit">适应窗口</button></div></div>
       <div class="view"><div id="scroll"><img alt="Mermaid 图表预览" id="diagram" hidden></div><pre id="error" role="alert" hidden></pre></div>
       <!-- 将当前流程图复制到已配置样式的编辑器 -->
@@ -128,10 +163,11 @@ dialog textarea{height:36vh;border:1px solid var(--hair);padding:10px}
 <!-- 离线帮助和剪贴板不可用时的手动复制 -->
 <dialog id="help">
   <h2>在其他编辑器里使用</h2>
+  <p>拖动源码与预览之间的分隔线，或选中分隔线后按左右方向键调整宽度。双击分隔线恢复默认比例。点击「隐藏源码」可展开预览，再点「显示源码」即可回到上次宽度。</p>
   <p>粘贴一张图的源码或完整的 mermaid 代码块，选好配色后点击「复制 Markdown」。支持图内 YAML 配置的编辑器可以直接预览和修改。已有标题会保留，主题和布局以当前选择为准。</p>
-  <p>「通用 Markdown」使用本页内置的 Mermaid 11.16.0 预览复制结果。不同编辑器对主题样式和布局的支持程度不同。</p>
+  <p>「通用 Markdown」使用本页内置的 Mermaid 12.4.1 预览复制结果。不同编辑器对主题样式和布局的支持程度不同。</p>
   <p>已配置编辑器样式时，点击「复制 ELK 版」保留流程图源码，附上布局、换行宽度和内边距。此版本不嵌入调色台配色。用 <code>B[通过？]:::decision</code> 指定虚线判断框，用 <code>C[详细说明]:::wide</code> 指定宽节点。</p>
-  <p>「Codex 风格」额外调整流程图的 ELK 排版、虚线判断框、箭头和标签。需要保留外观时导出 SVG 或 PNG。图片带有当前明暗底色，不含画布网点。时序图等其他类型只应用主题。</p>
+  <p>「Codex 风格」按 VS Code 的 MPE 预览测量节点与分支标签，使用同版 ELK 优先拉直短折线。拥挤的分支仍可能需要转弯。需要保留外观时导出 SVG 或 PNG。图片带有当前明暗底色，不含画布网点。时序图等其他类型只应用主题。</p>
   <p>要为现有文档启用样式，请查看 <a href="https://github.com/stop-bullshit/mermaid-studio/blob/main/docs/vscode.md" target="_blank" rel="noopener noreferrer">VS Code 与 MPE 指南</a> 或 <a href="https://github.com/stop-bullshit/mermaid-studio/blob/main/docs/typora.md" target="_blank" rel="noopener noreferrer">Typora 指南</a>。</p>
   <p>图表在浏览器内处理，刷新或关闭前请保存源码。下载单文件 HTML 后可离线使用。本项目独立实现，未嵌入 Codex 客户端代码。</p>
   <details><summary>开源组件与许可</summary><pre id="licenses"></pre></details>

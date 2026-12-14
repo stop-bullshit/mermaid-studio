@@ -8,6 +8,8 @@ config:
   layout: elk
   elk:
     preset: legacy
+    nodePlacementAlignment: LEFTUP
+    straightenEdges: true
   flowchart:
     minNodeWidth: 0
     wrappingWidth: 196
@@ -23,7 +25,7 @@ flowchart LR
 
 ## 标准流程图
 
-没有颜色标记的节点使用默认主题，标准判断节点保留菱形。
+没有颜色标记的节点使用默认主题。仅加载 CSS 时，标准判断节点保留菱形。启用自动预览后，判断节点显示为虚线圆角框。
 
 ```mermaid
 flowchart LR

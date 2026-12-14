@@ -124,7 +124,7 @@ export function editorTheme(key, dark) {
   const config = theme(key, dark);
   Object.assign(config.themeVariables, theme(key, dark, false).themeVariables);
   const { primaryTextColor, primaryBorderColor, edgeLabelBackground, lineColor } = config.themeVariables;
-  config.elk = {preset:'legacy'};
+  config.elk = {preset:'legacy', nodePlacementAlignment:'LEFTUP', straightenEdges:true};
   config.flowchart = {layout:'elk', htmlLabels:true, ...editorFlow};
   config.htmlLabels = true;
   // HTML 标签在测量阶段确定行距与内边距，确保汇合处的连线留白。
@@ -138,7 +138,10 @@ export function editorTheme(key, dark) {
 marker[id$="-pointEnd"],marker[id$="-pointStart"]{overflow:visible}
 marker[id$="-pointEnd"] path,marker[id$="-pointStart"] path{fill:none!important;stroke:${lineColor};stroke-width:1.25px!important;stroke-dasharray:none!important;stroke-linecap:round;stroke-linejoin:round}
 marker[id$="-pointEnd"] path{d:path("M0 0 L5 5 L0 10")}
-marker[id$="-pointStart"] path{d:path("M10 0 L5 5 L10 10")}`;
+marker[id$="-pointStart"] path{d:path("M10 0 L5 5 L10 10")}
+.node foreignObject>div,.labelBkg{white-space: normal !important; overflow-wrap: anywhere !important; text-wrap: balance !important;}
+.node foreignObject,.edgeLabels foreignObject{overflow:visible!important}
+.node foreignObject[width]>div{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content!important;height:auto!important;min-height:24px;display:grid!important;align-items:center;}`;
   return config;
 }
 
@@ -147,7 +150,7 @@ export function editorDiagram({body, meta}) {
   const original = meta.config || {};
   const config = {
     ...original, layout: 'elk',
-    elk: {...original.elk, preset: 'legacy'},
+    elk: {preset:'legacy', nodePlacementAlignment:'LEFTUP', straightenEdges:true, ...original.elk},
     flowchart: {...original.flowchart, ...editorFlow},
     themeVariables: {...original.themeVariables, fontSize: '14px'}
   };
@@ -163,6 +166,8 @@ export function readSource(text) {
   let body = text.trim().replace(/\r\n?/g, '\n');
   const fenced = body.match(/^(`{3,}|~{3,})\s*mermaid[ \t]*\n([\s\S]*?)\n\1$/i);
   if (fenced) body = fenced[2].trim();
+  // 编辑器模式直接读取用户图内参数，独立保留通用 Markdown 的导出配置。
+  const input = body;
   if (/^\s*(?:`{3,}|~{3,})/m.test(body)) throw Error('请一次粘贴一张 Mermaid 图。');
   const header = body.match(/^---[ \t]*\n([\s\S]*?)\n---[ \t]*(?:\n|$)/);
   const meta = header ? parse(header[1], {maxAliasCount: 0}) || {} : {};
@@ -170,7 +175,7 @@ export function readSource(text) {
   if (!body) throw Error('请在源码区输入 Mermaid 图。');
   if (/%%\{\s*(?:init|initialize)\s*:/i.test(body)) throw Error('请移除旧版 %%{init}%% 指令，再选择配色。');
   const flow = /^(?:flowchart|graph)\b/i.test(body.replace(/^\s*%%[^\n]*/gm, '').trimStart());
-  return {body, meta, flow};
+  return {body, meta, flow, input};
 }
 
 // 输出标准 Markdown 代码块，去除离线预览专用的布局名称。

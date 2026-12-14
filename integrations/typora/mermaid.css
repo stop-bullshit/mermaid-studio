@@ -218,4 +218,10 @@ html:has(#theme_css:is([href*="-dark"],[href$="night.css"])) :is(.md-diagram-pan
 :is(.md-diagram-panel, .md-diagram-panel-preview, [lang="mermaid"]) svg[aria-roledescription^="sequence"] :is(text.actor, text.actor tspan, text.noteText, text.noteText tspan) {
   fill: var(--cm-ink) !important;
 }
+
+/* 窗口缩放时按可用宽度换行 */
+#write .md-diagram-panel-preview svg:has(.node[id*="-flowchart-"]) :is(.node foreignObject > div, .labelBkg) { white-space: normal !important; overflow-wrap: anywhere !important; text-wrap: balance !important; }
+#write .md-diagram-panel-preview svg:has(.node[id*="-flowchart-"]) :is(.node,.edgeLabels) foreignObject { overflow:visible!important }
+/* 文字按已测量的节点中心定位 */
+#write .md-diagram-panel-preview svg:has(.node[id*="-flowchart-"]) .node foreignObject[width] > div { position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content!important;height:auto!important;min-height:24px;display:grid!important;align-items:center; }
 /* Codex Mermaid 样式结束 */

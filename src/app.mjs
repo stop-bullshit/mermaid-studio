@@ -1,63 +1,11 @@
-import mermaid from 'mermaid';
-import elkLayouts from '@mermaid-js/layout-elk';
 import {colors, examples, editorTheme, editorDiagram, readSource, portable, fenced} from './theme.mjs';
 import notices from '../THIRD_PARTY_NOTICES.txt';
 
-// 离线预览先统一节点尺寸，再交给开源 ELK 排版。
-const elk = elkLayouts.find(layout => layout.name === 'elk');
-mermaid.registerLayoutLoaders([{
-  ...elk, name: 'studio',
-  async loader() {
-    const engine = await elk.loader();
-    return {
-      async render(graph, svg, helpers, options) {
-        for (const node of graph.nodes) {
-          if (node.isGroup) continue;
-          if (['diamond','diam','decision','question'].includes(node.shape)) {
-            node.shape = 'rect';
-            node.cssClasses = (node.cssClasses || '') + ' decision';
-          }
-          if (!['rect','squareRect','proc','process','rectangle','rounded','roundedRect','event'].includes(node.shape)) continue;
-          node.shape = 'rect';
-          node.labelPaddingX = 36;
-          node.height = Math.max(60, node.height || 0);
-          node.padding = 16;
-          // 宽节点为换行后的短句保留相同的可用宽度。
-          if (node.cssClasses?.split(/\s+/).includes('wide')) node.width = Math.max(268, node.width || 0);
-        }
-        await engine.render(graph, svg, helpers, options);
-        const root = svg.node();
-        // 分支标签沿文字中心扩展底框。
-        for (const label of root.querySelectorAll('.edgeLabel .label')) {
-          const rect = label.querySelector('rect.background');
-          const text = label.querySelector('text');
-          if (!text || !rect) continue;
-          const box = text.getBBox();
-          const height = Math.max(26, box.height + 8);
-          rect.setAttribute('x', box.x - 12);
-          rect.setAttribute('y', box.y + (box.height - height) / 2);
-          rect.setAttribute('width', box.width + 24);
-          rect.setAttribute('height', height);
-          rect.style.removeProperty('stroke');
-        }
-        // 标准箭头改为空心折线，双向连线保留两个方向。
-        for (const arrow of root.querySelectorAll('marker[id*="-pointEnd"],marker[id*="-pointStart"]')) {
-          const end = arrow.id.includes('-pointEnd');
-          const path = arrow.querySelector('path');
-          if (!path) continue;
-          arrow.setAttribute('viewBox', '0 0 10 10');
-          arrow.setAttribute('markerUnits', 'userSpaceOnUse');
-          arrow.setAttribute('markerWidth', '10');
-          arrow.setAttribute('markerHeight', '10');
-          arrow.setAttribute('refX', end ? 8 : 2);
-          arrow.setAttribute('refY', '5');
-          path.setAttribute('d', end ? 'M4 1 L8 5 L4 9' : 'M6 1 L2 5 L6 9');
-          path.style.cssText = 'fill:none;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none';
-        }
-      }
-    };
-  }
-}]);
+import {prepareFlow} from './flow.cjs';
+
+// 内嵌与 MPE 相同的 Mermaid 发行版，使用其原生 ELK 布局。
+const mermaid = globalThis.mermaid;
+mermaid.initialize({startOnLoad:false});
 
 // 页面只在内存里保存用户输入与当前图像。
 const el = id => document.getElementById(id);
@@ -70,11 +18,78 @@ let lastExample = examples.flow;
 source.value = lastExample;
 el('licenses').textContent = notices;
 
-// 预览图像与导出文件使用同一份 SVG。
+// 调整源码区占比，窄窗口保留足够空间操作两侧工具栏。
+const workspace = el('workspace');
+const sourcePanel = el('sourcePanel');
+const splitter = el('splitter');
+const toggleSource = el('toggleSource');
+const defaultPercent = 34;
+const minSourcePixels = 280;
+const minPreviewPixels = 365;
+let preferredPercent = defaultPercent;
+let sourceScroll;
+function setPanelWidth(percent) {
+  const total = workspace.clientWidth;
+  if (sourcePanel.hidden || !splitter.offsetWidth) return;
+  const min = Math.ceil(minSourcePixels / total * 100);
+  const max = Math.floor((total - minPreviewPixels - 1) / total * 100);
+  const width = Math.min(max, Math.max(min, percent ?? preferredPercent));
+  if (percent !== undefined) preferredPercent = percent === defaultPercent ? defaultPercent : width;
+  workspace.style.setProperty('--source-width', width + '%');
+  splitter.setAttribute('aria-valuemin', min);
+  splitter.setAttribute('aria-valuemax', max);
+  splitter.setAttribute('aria-valuenow', Math.round(width));
+  splitter.setAttribute('aria-valuetext', '源码占 ' + Math.round(width) + '%');
+}
+new ResizeObserver(() => setPanelWidth()).observe(workspace);
+
+// 拖出分隔线仍能继续调整，松开鼠标或触控取消即结束。
+splitter.onpointerdown = event => {
+  if (!event.isPrimary || event.button !== 0) return;
+  const startX = event.clientX;
+  const initial = sourcePanel.getBoundingClientRect().width;
+  splitter.setPointerCapture(event.pointerId);
+  splitter.classList.add('dragging');
+  splitter.onpointermove = move => {
+    if (move.pointerId !== event.pointerId) return;
+    setPanelWidth(100 * (initial + move.clientX - startX) / workspace.clientWidth);
+  };
+};
+splitter.onlostpointercapture = () => {
+  splitter.classList.remove('dragging');
+  splitter.onpointermove = null;
+};
+splitter.ondblclick = () => setPanelWidth(defaultPercent);
+// 方向键按占比微调，Home 和 End 到达边界，Enter 复位。
+splitter.onkeydown = event => {
+  const width = Number(splitter.getAttribute('aria-valuenow'));
+  const widths = {ArrowLeft:width - 2, ArrowRight:width + 2, Home:0, End:100, Enter:defaultPercent};
+  if (!Object.hasOwn(widths,event.key)) return;
+  event.preventDefault();
+  setPanelWidth(widths[event.key]);
+};
+
+// 只切换面板可见性，保留原文本、选择范围、滚动位置和预览结果。
+toggleSource.onclick = () => {
+  const hide = !sourcePanel.hidden;
+  if (hide) sourceScroll = {top:source.scrollTop, left:source.scrollLeft};
+  sourcePanel.hidden = hide;
+  splitter.hidden = hide;
+  workspace.classList.toggle('is-collapsed',hide);
+  toggleSource.setAttribute('aria-expanded',String(!hide));
+  toggleSource.querySelector('span').textContent = hide ? '显示源码' : '隐藏源码';
+  if (hide) return;
+  setPanelWidth();
+  source.scrollTo(sourceScroll);
+  el('lines').scrollTop = source.scrollTop;
+};
+
+// 先使用 HTML 规则解析换行标签，再将预览和导出统一序列化成合法的 SVG。
 function toImage(svg, background) {
-  const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
-  const root = doc.documentElement;
-  if (root.localName !== 'svg') throw Error('SVG 解析失败，请核对图中的特殊字符。');
+  const template = document.createElement('template');
+  template.innerHTML = svg;
+  const root = template.content.firstElementChild;
+  if (root?.localName !== 'svg') throw Error('SVG 解析失败，请核对图中的特殊字符。');
   const box = root.viewBox.baseVal;
   const width = Math.ceil(box.width || parseFloat(root.getAttribute('width')));
   const height = Math.ceil(box.height || parseFloat(root.getAttribute('height')));
@@ -82,11 +97,12 @@ function toImage(svg, background) {
   root.removeAttribute('style');
   root.setAttribute('width', width);
   root.setAttribute('height', height);
-  const paper = doc.createElementNS(root.namespaceURI, 'rect');
+  const paper = document.createElementNS(root.namespaceURI, 'rect');
   for (const [key,value] of Object.entries({x:box.x, y:box.y, width, height, fill:background})) paper.setAttribute(key, value);
   root.prepend(paper);
-  const blob = new Blob([new XMLSerializer().serializeToString(root)], {type:'image/svg+xml;charset=utf-8'});
-  return {width, height, blob};
+  const markup = new XMLSerializer().serializeToString(root);
+  const blob = new Blob([markup], {type:'image/svg+xml;charset=utf-8'});
+  return {width, height, blob, url:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(markup)};
 }
 
 // 大图按窗口缩放，导出尺寸保持不变。
@@ -108,16 +124,17 @@ async function draw(id) {
     const code = portable(parsed, color, dark);
     const useElk = enhanced && parsed.flow;
     const config = editorTheme(color, dark);
+    // 增强预览沿用 MPE 的布局、HTML 字体与节点测量方式，保留图内配置。
     mermaid.initialize({
+      ...(useElk ? config : {layout:'dagre',flowchart:{layout:'dagre'}}),
       startOnLoad:false, securityLevel:'strict', suppressErrorRendering:true,
-      layout:useElk ? 'studio' : 'dagre',
-      secure:['securityLevel','startOnLoad','maxTextSize','maxEdges','suppressErrorRendering','layout']
+      cloneCssStyles:false
     });
-    const {svg} = await mermaid.render('studioChart' + id, code);
+    const input = useElk ? prepareFlow(parsed.input, false) : code;
+    const {svg} = await mermaid.render('studioChart' + id, input);
     if (id !== generation) return;
     const output = toImage(svg, dark ? '#181b21' : '#ffffff');
-    if (diagram.src) URL.revokeObjectURL(diagram.src);
-    diagram.src = URL.createObjectURL(output.blob);
+    diagram.src = output.url;
     await diagram.decode();
     if (id !== generation) return;
     // 保留通用版和带 ELK 布局的编辑器版，二者都可以继续编辑。
@@ -125,7 +142,7 @@ async function draw(id) {
     el('copyElk').hidden = !parsed.flow;
     diagram.hidden = false;
     resize();
-    el('info').textContent = useElk ? 'ELK 排版 · 增强流程图' : 'Mermaid 11.16.0 · 通用主题';
+    el('info').textContent = useElk ? 'Mermaid 12.4.1 · 编辑器布局' : 'Mermaid 12.4.1 · 通用主题';
     el('size').textContent = output.width + ' × ' + output.height;
     for (const button of actions) button.disabled = false;
   } catch (error) {

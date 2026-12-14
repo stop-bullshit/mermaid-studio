@@ -4,6 +4,8 @@ config:
   layout: elk
   elk:
     preset: legacy
+    nodePlacementAlignment: LEFTUP
+    straightenEdges: true
   flowchart:
     minNodeWidth: 0
     wrappingWidth: 196

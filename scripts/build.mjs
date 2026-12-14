@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import { colors, editorTheme, editorDiagram, examples, readSource, portable, fenced } from '../src/theme.mjs';
+import './build-integrations.mjs';
 
 // 在离线工具中保留项目许可，并汇总随页面发布的第三方许可。
 const { packages } = JSON.parse(readFileSync('package-lock.json', 'utf8'));
@@ -10,7 +11,7 @@ const notices = [
   readFileSync('LICENSE', 'utf8').trimEnd(),
   'Mermaid Studio · 第三方组件及许可',
   'Mermaid 和布局插件的源码见 https://github.com/mermaid-js/mermaid',
-  'ELK JavaScript 0.9.3 的源码按 EPL-2.0 提供，见 https://github.com/kieler/elkjs/tree/a8304cf79fde75bc2ab1a89d28320f53f8637436',
+  'ELK JavaScript 0.12.2 的源码按 EPL-2.0 提供，见 https://github.com/kieler/elkjs 和 https://registry.npmjs.org/elkjs/-/elkjs-0.12.2.tgz',
 ];
 for (const [dir, dep] of Object.entries(packages)) {
   if (!dir || dep.dev || dir.includes('node_modules/@types/')) continue;
@@ -18,6 +19,7 @@ for (const [dir, dep] of Object.entries(packages)) {
   const files = readdirSync(dir)
     .filter(file => /^(?:licen[sc]e(?:-MPL)?|copying|notice)(?:\.(?:txt|md))?$/i.test(file))
     .sort();
+  if(name==='mermaid') files.push('THIRD_PARTY_NOTICES');
   if (!files.length) throw new Error(`缺少 ${name} 的许可文件`);
   const text = files.map(file => readFileSync(`${dir}/${file}`, 'utf8').trimEnd()).join('\n\n');
   notices.push(`${name} ${version}\n${dep.resolved}\n${text}`);
@@ -39,7 +41,8 @@ const bundle = await build({
 });
 
 // 以浏览器解析后的换行格式计算 CSP 哈希，限制页面执行的脚本。
-const script = bundle.outputFiles[0].text.replace(/\r\n?/g, '\n').replace(/<\/script/gi, '<\\/script');
+const engine = readFileSync('node_modules/mermaid/dist/mermaid.min.js','utf8');
+const script = (engine+'\n;'+bundle.outputFiles[0].text).replace(/\r\n?/g, '\n').replace(/<\/script/gi, '<\\/script');
 const hash = createHash('sha256').update(script).digest('base64');
 const html = readFileSync('src/index.html', 'utf8')
   .replace(/\r\n?/g, '\n')
