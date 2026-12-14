@@ -1,0 +1,137 @@
+import { parse, stringify } from 'yaml';
+
+// 流程图配色按节点、判断、文字、判断边框排列，最后两项用于单独设置标签底色和边框。
+export const colors = {
+  blue:   ['蓝色', '#3987ed', ['#e5f3ff','#f5faff','#004f99','#cedbe5'], ['#00284d','#000e1a','#99ceff','#1a3e5f']],
+  green:  ['绿色', '#35a873', ['#d9f4e4','#edfaf2','#00692a','#c3dccd','#edfaf2','#a6d3b8'], ['#003716','#021c0c','#8cdfad','#1a4b2d']],
+  yellow: ['黄色', '#e4b327', ['#fff6d9','#fffbed','#6e5400','#e5ddc3'], ['#4d3b00','#271d00','#ffe48c','#5f4f1a']],
+  orange: ['橙色', '#eb8640', ['#ffe7d9','#fff5f0','#6d2e0f','#e5d0c3'], ['#4a2206','#281105','#ffb790','#5c381f']],
+  pink:   ['粉色', '#df6c9e', ['#ffe8f3','#fff4f9','#963c67','#e5d1db'], ['#4d1f34','#29101c','#ffbada','#5f3548']],
+  purple: ['紫色', '#956de0', ['#efe5fe','#f9f5fe','#6b3ab4','#d7cee5'], ['#2c184a','#170c26','#ceb0fb','#412f5c']],
+  gray:   ['灰色', '#707783', ['#f3f3f3','#f9f9f9','#414141','#dbdbdb','#fcfcfc'], ['#181818','#131313','#e8e8e8','#2f2f2f']]
+};
+
+// 节点色与整图主题分开，依次指定填充、边框与文字。
+const tags = {
+  blue:   ['#deefff #9cc4fc #2c67c5','#1d2e3e #295088 #ffffff'],
+  green:  ['#daf4e4 #9dd8a5 #2c6732','#1d3827 #35703e #ffffff'],
+  yellow: ['#fff6d9 #fbe095 #95611f','#42391c #93782e #ffffff'],
+  orange: ['#fee7db #f6b48d #87401d','#442d21 #95532c #ffffff'],
+  pink:   ['#ffe6f2 #f8b4d4 #000000','#452c38 #924e6e #ffffff'],
+  purple: ['#efe5fe #c1a3f7 #4e2f88','#322841 #593b8f #ffffff'],
+  gray:   ['#ededed #cdcdcd #303030','#181818 #212121 #afafaf'],
+  red:    ['#fee1e0 #fc9592 #911e1b','#442626 #9b3331 #ffffff']
+};
+
+// 可编辑示例覆盖判断分支、时序消息和分组。
+export const examples = {
+  flow: `flowchart TB
+    A[提交申请] --> B{资料齐全？}
+    B -->|是| C[进入审核]
+    B -->|否| D[退回补充]
+    C --> E[通知申请人]
+    D --> E`,
+  multicolor: `flowchart TB
+    A[提交申请]:::blue --> B[审核结果]:::decision
+    B -->|通过| C[发送确认]:::green
+    B -->|补件| D[通知补充]:::orange
+    B -->|拒绝| E[告知原因]:::red`,
+  sequence: `sequenceDiagram
+    autonumber
+    participant U as 申请人
+    participant S as 受理系统
+    participant R as 审核人
+    U->>S: 提交申请
+    S->>R: 分配任务
+    R-->>S: 审核通过
+    S-->>U: 发送通知`,
+  group: `flowchart LR
+    A[接收文件] --> B[提取内容]
+    subgraph 校验
+        B --> C[检查格式]
+        B --> D[核对字段]
+    end
+    C --> E[汇总结果]
+    D --> E`
+};
+
+// 编辑器使用标准 Mermaid 参数，布局由宿主提供。
+export function theme(key, dark, flow = true, body = null) {
+  const [node, soft, ink, stroke, chip = soft, rim = stroke] = colors[key][dark ? 3 : 2];
+  const wire = dark ? '#afafaf' : '#6e6e6e';
+  const border = dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.1)';
+  const config = {
+    theme: 'base', look: 'classic', htmlLabels: false,
+    fontFamily: 'Segoe UI, Microsoft YaHei, Arial',
+    themeVariables: {
+      darkMode: dark, fontSize: '14px',
+      primaryColor: node, primaryTextColor: ink, primaryBorderColor: stroke,
+      lineColor: wire, textColor: ink, secondaryColor: soft, tertiaryColor: soft,
+      clusterBkg: soft, clusterBorder: stroke, edgeLabelBackground: chip
+    }
+  };
+  if (!flow) {
+    // 时序图沿用主色，区分生命线、消息和注释。
+    const text = dark ? '#ededed' : '#252525';
+    Object.assign(config.themeVariables, {
+      actorBkg: node, actorBorder: stroke, actorTextColor: ink, actorLineColor: wire,
+      signalColor: wire, signalTextColor: text, sequenceNumberColor: dark ? '#16181d' : '#ffffff',
+      noteBkgColor: soft, noteTextColor: ink, noteBorderColor: stroke, labelBoxBkgColor: node,
+      labelBoxBorderColor: stroke, labelTextColor: ink, loopTextColor: text
+    });
+    return config;
+  }
+  // 普通渲染器保留菱形，指定 decision 类时也可直接使用虚线矩形。
+  config.flowchart = { padding: 16, nodeSpacing: 48, rankSpacing: 56, diagramPadding: 18 };
+  config.themeCSS = `.node rect{rx:16px;ry:16px}
+.node .label-container{stroke:${border};stroke-width:1px}
+.node text,.node tspan{font-size:14px;font-weight:600;fill:${ink}}
+.node.decision .label-container,.node.mermaid-decision .label-container{fill:${soft};stroke:${stroke};stroke-dasharray:2 2}
+.edgeLabel text,.edgeLabel tspan{font-size:13px;font-weight:600;letter-spacing:-.08px;fill:${ink}}
+.edgeLabel .label rect{fill:${chip};stroke:${rim};stroke-width:1px;opacity:1;rx:13px;ry:13px}
+.edgePaths .flowchart-link{stroke-linecap:round;stroke-linejoin:round}
+.edgePaths .edge-thickness-normal{stroke-width:1px}
+.marker{stroke:${wire};fill:${wire}}`;
+  // 按图中实际引用写入颜色，显式 classDef 继续由用户控制。
+  for (const [name, variants] of Object.entries(tags)) {
+    const reference = new RegExp('(?::::|\\bclass\\s+[^;\\n]+\\s+)' + name + '\\b');
+    const defined = new RegExp('\\bclassDef\\s+' + name + '\\b');
+    if (body !== null && (!reference.test(body) || defined.test(body))) continue;
+    const [fill, line, text] = variants[Number(dark)].split(' ');
+    config.themeCSS += `\n.node.${name} .label-container{fill:${fill};stroke:${line}}
+.node.${name} text,.node.${name} tspan{fill:${text}}`;
+  }
+  return config;
+}
+
+// 提取单张图，保留已有标题和非样式设置。
+export function readSource(text) {
+  let body = text.trim().replace(/\r\n?/g, '\n');
+  const fenced = body.match(/^(`{3,}|~{3,})\s*mermaid[ \t]*\n([\s\S]*?)\n\1$/i);
+  if (fenced) body = fenced[2].trim();
+  if (/^\s*(?:`{3,}|~{3,})/m.test(body)) throw Error('请一次粘贴一张 Mermaid 图。');
+  const header = body.match(/^---[ \t]*\n([\s\S]*?)\n---[ \t]*(?:\n|$)/);
+  const meta = header ? parse(header[1], {maxAliasCount: 0}) || {} : {};
+  if (header) body = body.slice(header[0].length).trim();
+  if (!body) throw Error('请在源码区输入 Mermaid 图。');
+  if (/%%\{\s*(?:init|initialize)\s*:/i.test(body)) throw Error('请移除旧版 %%{init}%% 指令，再选择配色。');
+  const flow = /^(?:flowchart|graph)\b/i.test(body.replace(/^\s*%%[^\n]*/gm, '').trimStart());
+  return {body, meta, flow};
+}
+
+// 输出标准 Markdown 代码块，去除离线预览专用的布局名称。
+export function portable(source, key, dark) {
+  const {body, meta, flow} = source;
+  const original = meta.config || {};
+  const style = theme(key, dark, flow, body);
+  const config = {...original, ...style};
+  delete config.layout;
+  if (flow) config.flowchart = {...original.flowchart, ...style.flowchart};
+  const header = stringify({...meta, config}, {lineWidth: 0}).trimEnd();
+  return '---\n' + header + '\n---\n' + body;
+}
+
+// Markdown 围栏直接用于整块复制。
+export function fenced(code) {
+  return '```mermaid\n' + code + '\n```';
+}

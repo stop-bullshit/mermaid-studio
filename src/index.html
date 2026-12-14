@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'sha256-__HASH__'; font-src data:; base-uri 'none'; form-action 'none'">
+<meta name="description" content="在浏览器里为 Mermaid 流程图和时序图配色，复制可编辑的 Markdown，导出 SVG 或 PNG。支持 14 种明暗主题和离线使用。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231e5dcc'/%3E%3Cpath d='M16 8v8M8 22v-6h16v6' fill='none' stroke='white' stroke-width='2'/%3E%3Cg fill='white'%3E%3Crect x='10' y='5' width='12' height='7' rx='2'/%3E%3Crect x='4' y='20' width='8' height='7' rx='2'/%3E%3Crect x='20' y='20' width='8' height='7' rx='2'/%3E%3C/g%3E%3C/svg%3E">
+<title>Mermaid 调色台 · Mermaid Studio</title>
+<style>
+/* 白纸画布与编辑区采用同一套明暗色 */
+:root{color-scheme:light;--paper:#fff;--back:#f6f8fb;--ink:#1c2636;--quiet:#59687b;--hair:#dfe4ec;--grid:#dfe6ef;--focus:#195dc6;--hover:#edf1f7;--action:#1e5dcc;--panel:#fbfcfe;--tip:#ebf3ff}
+:root[data-mode="dark"]{color-scheme:dark;--paper:#181b21;--back:#121419;--ink:#e5eaf1;--quiet:#a4afbd;--hair:#343b47;--grid:#303641;--focus:#87bcff;--hover:#2a313c;--action:#276bcd;--panel:#1c2027;--tip:#202e44}
+*{box-sizing:border-box}
+body{margin:0;background:var(--back);color:var(--ink);font:14px/1.5 "Segoe UI","Microsoft YaHei UI",system-ui,sans-serif}
+button,select,textarea{font:inherit;color:inherit}
+button,select{background:var(--paper);border:1px solid var(--hair);border-radius:8px;padding:0 13px;height:36px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap}
+button:hover,select:hover{background:var(--hover)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.primary{background:var(--action);color:white;border-color:transparent;font-weight:600}
+.primary:hover{background:#154fad}
+svg.icon{height:17px;width:17px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.65;flex-shrink:0}
+header,.bar,.row,.controls,footer,.status{display:flex;align-items:center;gap:10px}
+header,footer,.bar{justify-content:space-between}
+header{min-height:76px;padding:14px clamp(16px,3vw,52px);background:var(--paper);border-bottom:1px solid var(--hair)}
+h1,h2,p{margin:0}
+h1{font-size:19px;font-weight:650;letter-spacing:-.4px}
+h2{font-size:14px;font-weight:600}
+.mark{color:var(--focus);width:33px;height:33px}
+.minor,.status,footer{color:var(--quiet);font-size:13px}
+.bare{border-color:transparent;background:transparent;padding:0 9px}
+main{max-width:1720px;margin:auto;padding:0 clamp(16px,3vw,52px)}
+/* 源码和图像共享工具栏，配色先于布局显示 */
+.controls{min-height:82px;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:15px 0}
+#colors{display:flex;align-items:center;gap:13px;padding:0 5px}
+#colors button{display:block;border-radius:50%;width:23px;height:23px;min-width:0;padding:0;background:var(--swatch);border:0;box-shadow:0 0 0 1px #0000000a inset}
+#colors button[aria-pressed="true"]{box-shadow:0 0 0 3px var(--back),0 0 0 5px var(--swatch)}
+#colors button:hover{transform:scale(1.09)}
+#palette{width:3em;text-align:center}
+.mode{padding:3px;border:1px solid var(--hair);border-radius:10px;background:var(--hover);display:flex}
+.mode button{height:30px;border:0;background:transparent;color:var(--quiet);font-size:13px}
+.mode button[aria-pressed="true"]{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px #10203815;border-radius:7px;font-weight:600}
+.workspace{border:1px solid var(--hair);border-radius:14px;overflow:hidden;background:var(--paper);display:grid;grid-template-columns:minmax(300px,34%) minmax(0,1fr);height:calc(100dvh - 235px);min-height:510px;box-shadow:0 3px 8px #183d6205}
+section{display:grid;grid-template-rows:54px minmax(0,1fr) auto;min-height:0;min-width:0}
+section+section{border-left:1px solid var(--hair)}
+.bar{padding:0 19px;border-bottom:1px solid var(--hair)}
+.bar select,.bar button{height:30px;font-size:13px}
+.bar select{padding:0 6px;max-width:136px}
+.bar .row{gap:6px}
+/* 代码编辑器同步行号，保持源文本不换行 */
+.edit{display:flex;min-height:0;background:var(--panel);padding:18px 0 0;box-shadow:0 0 0 0 inset}
+.edit:focus-within{box-shadow:inset 3px 0 var(--focus)}
+textarea,#lines{font:14px/1.95 Consolas,"Microsoft YaHei",monospace;tab-size:4;margin:0;border:0;white-space:pre}
+textarea{flex:1;background:transparent;resize:none;outline:0;padding:0 16px 20px 0;width:100%;overflow:auto}
+#lines{color:var(--quiet);opacity:.64;text-align:right;min-width:45px;padding:0 14px 0 8px;user-select:none;overflow:hidden}
+.status{padding:12px 18px;border-top:1px solid var(--hair);min-height:49px;justify-content:space-between;flex-wrap:wrap}
+.status button{font-size:13px;height:auto;padding:0;color:var(--focus)}
+.view{position:relative;min-height:0;overflow:hidden}
+#scroll{position:absolute;inset:0;display:flex;overflow:auto;padding:22px;background:radial-gradient(var(--grid) .85px,transparent .95px) center/19px 19px}
+#diagram{display:block;flex:none;margin:auto}
+#diagram[hidden], [hidden]{display:none!important}
+#error{position:absolute;inset:0;margin:auto;max-width:85%;height:fit-content;max-height:80%;overflow:auto;white-space:pre-wrap;color:var(--ink);background:var(--paper);padding:15px;overflow-wrap:anywhere}
+#zoom{min-width:56px}
+#notice{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:9px 18px;background:var(--ink);color:var(--paper);border-radius:9px;max-width:90%;box-shadow:0 2px 8px #0002}
+footer{padding:17px 0;flex-wrap:wrap}
+footer button,footer a,dialog a{color:var(--focus);text-decoration:underline;text-underline-offset:4px;height:auto}
+footer .row{flex-wrap:wrap;gap:14px}
+dialog{color:var(--ink);background:var(--paper);border:1px solid var(--hair);border-radius:16px;max-width:min(550px,90vw);padding:22px;line-height:1.85}
+dialog::backdrop{background:#0a1d3655}
+dialog h2{font-size:18px}
+dialog p{margin:12px 0}
+dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:38vh;overflow:auto;font-size:12px}
+dialog textarea{height:36vh;border:1px solid var(--hair);padding:10px}
+/* 窄屏将画布放在源码下方 */
+@media(max-width:860px){
+ header{flex-wrap:wrap;gap:13px}.controls{min-height:0}.workspace{height:auto;grid-template-columns:1fr;grid-template-rows:335px minmax(480px,65dvh)}section+section{border-left:0;border-top:1px solid var(--hair)}
+ .bar,.status{padding-left:13px;padding-right:13px}.actions{flex-wrap:wrap}.mode{flex:1}.mode button{flex:1}
+}
+@media(max-width:520px){
+ .actions{width:100%;gap:6px}.actions button{padding:0 10px;font-size:13px;flex:1}.actions .icon{display:none}
+ .controls>.row{width:100%;justify-content:space-between;gap:5px}#colors{gap:10px}#colors button{width:19px;height:19px}
+ .status{font-size:12px}.bar .row{gap:0}#lines{min-width:32px;padding-right:10px}textarea,#lines{font-size:13px}.bar{padding:0 10px}.minor{font-size:12px}
+}
+</style>
+</head>
+<body>
+<!-- 工具栏提供编辑器和图片两种输出 -->
+<header>
+  <div class="row">
+    <svg class="mark" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2"><rect x="10" y="2" width="14" height="9" rx="3" fill="currentColor"/><path d="M17 11v6M7 23v-4q0-2 3-2h14q3 0 3 2v4"/><rect x="1.5" y="23" width="11" height="9" rx="3"/><rect x="21.5" y="23" width="11" height="9" rx="3"/></svg>
+    <h1>Mermaid 调色台</h1>
+  </div>
+  <div class="row actions">
+    <button id="svg" disabled>导出 SVG</button><button id="png" disabled>导出 PNG</button>
+    <button id="copy" class="primary" disabled><svg class="icon" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5q0-2-2-2H5Q3 3 3 5v8q0 2 2 2"/></svg>复制 Markdown</button>
+  </div>
+</header>
+<main>
+  <div class="controls">
+    <div class="row"><div id="colors" role="group" aria-label="图表配色"></div><span class="minor" id="palette"></span><button id="mode" class="bare" aria-pressed="false">深色</button></div>
+    <div class="mode" role="group" aria-label="渲染方式"><button id="enhanced" aria-pressed="true">Codex 风格</button><button id="plain" aria-pressed="false">通用 Markdown</button></div>
+  </div>
+  <div class="workspace">
+    <section>
+      <div class="bar"><h2><label for="source">Mermaid 源码</label></h2><select aria-label="载入示例" id="example"><option value="">载入示例</option><option value="flow">分支流程图</option><option value="multicolor">多色节点</option><option value="sequence">时序图</option><option value="group">分组流程图</option></select></div>
+      <div class="edit"><pre id="lines" aria-hidden="true"></pre><textarea id="source" wrap="off" spellcheck="false" placeholder="粘贴一张 Mermaid 图或代码块"></textarea></div>
+      <div class="status"><span id="count"></span><button class="bare" id="md" disabled>下载 .md</button><button class="bare" id="json" disabled>下载主题 JSON</button></div>
+    </section>
+    <section>
+      <div class="bar"><h2>实时预览</h2><div class="row"><button id="out" class="bare" aria-label="缩小">−</button><button id="zoom" class="bare" title="点击恢复原始尺寸">100%</button><button id="in" class="bare" aria-label="放大">＋</button><button id="fit">适应窗口</button></div></div>
+      <div class="view"><div id="scroll"><img alt="Mermaid 图表预览" id="diagram" hidden></div><pre id="error" role="alert" hidden></pre></div>
+      <div class="status"><span id="info" role="status">正在排版…</span><span id="size"></span></div>
+    </section>
+  </div>
+  <!-- 在线版和单文件版共用公开说明与离线下载入口 -->
+  <footer>
+    <span id="tip">图片保留当前排版。复制 Markdown 时使用通用主题。</span>
+    <div class="row">
+      <a href="https://github.com/stop-bullshit/mermaid-studio" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://github.com/stop-bullshit/mermaid-studio/releases/latest/download/Mermaid-Studio.html" target="_blank" rel="noopener noreferrer">下载离线版</a>
+      <button class="bare" id="guide">使用说明</button>
+    </div>
+  </footer>
+</main>
+<div id="notice" role="status" hidden></div>
+<!-- 离线帮助和剪贴板不可用时的手动复制 -->
+<dialog id="help">
+  <h2>在其他编辑器里使用</h2>
+  <p>粘贴一张图的源码或完整的 mermaid 代码块，选好配色后点击「复制 Markdown」。支持图内 YAML 配置的编辑器可以直接预览和修改。已有标题会保留，主题和布局以当前选择为准。</p>
+  <p>「通用 Markdown」使用本页内置的 Mermaid 11.16.0 预览复制结果。不同编辑器对主题样式和布局的支持程度不同。</p>
+  <p>「Codex 风格」额外调整流程图的 ELK 排版、虚线判断框、箭头和标签。需要保留外观时导出 SVG 或 PNG。图片带有当前明暗底色，不含画布网点。时序图等其他类型只应用主题。</p>
+  <p>要为现有文档启用样式，请查看 <a href="https://github.com/stop-bullshit/mermaid-studio/blob/main/docs/vscode.md" target="_blank" rel="noopener noreferrer">VS Code 与 MPE 指南</a> 或 <a href="https://github.com/stop-bullshit/mermaid-studio/blob/main/docs/typora.md" target="_blank" rel="noopener noreferrer">Typora 指南</a>。</p>
+  <p>图表在浏览器内处理，刷新或关闭前请保存源码。下载单文件 HTML 后可离线使用。本项目独立实现，未嵌入 Codex 客户端代码。</p>
+  <details><summary>开源组件与许可</summary><pre id="licenses"></pre></details>
+  <form method="dialog"><button>关闭</button></form>
+</dialog>
+<dialog id="manual"><h2>手动复制 Markdown</h2><p>浏览器未允许自动复制，请选中下面的文字并按 Ctrl+C。</p><textarea readonly id="manualText"></textarea><form method="dialog"><button>关闭</button></form></dialog>
+<script>__APP__</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+{
+  "theme": "base",
+  "look": "classic",
+  "htmlLabels": false,
+  "fontFamily": "Segoe UI, Microsoft YaHei, Arial",
+  "themeVariables": {
+    "darkMode": true,
+    "fontSize": "14px",
+    "primaryColor": "#4d1f34",
+    "primaryTextColor": "#ffbada",
+    "primaryBorderColor": "#5f3548",
+    "lineColor": "#afafaf",
+    "textColor": "#ffbada",
+    "secondaryColor": "#29101c",
+    "tertiaryColor": "#29101c",
+    "clusterBkg": "#29101c",
+    "clusterBorder": "#5f3548",
+    "edgeLabelBackground": "#29101c",
+    "actorBkg": "#4d1f34",
+    "actorBorder": "#5f3548",
+    "actorTextColor": "#ffbada",
+    "actorLineColor": "#afafaf",
+    "signalColor": "#afafaf",
+    "signalTextColor": "#ededed",
+    "sequenceNumberColor": "#16181d",
+    "noteBkgColor": "#29101c",
+    "noteTextColor": "#ffbada",
+    "noteBorderColor": "#5f3548",
+    "labelBoxBkgColor": "#4d1f34",
+    "labelBoxBorderColor": "#5f3548",
+    "labelTextColor": "#ffbada",
+    "loopTextColor": "#ededed"
+  },
+  "flowchart": {
+    "padding": 16,
+    "nodeSpacing": 48,
+    "rankSpacing": 56,
+    "diagramPadding": 18
+  },
+  "themeCSS": ".node rect{rx:16px;ry:16px}\n.node .label-container{stroke:rgba(255,255,255,.1);stroke-width:1px}\n.node text,.node tspan{font-size:14px;font-weight:600;fill:#ffbada}\n.node.decision .label-container,.node.mermaid-decision .label-container{fill:#29101c;stroke:#5f3548;stroke-dasharray:2 2}\n.edgeLabel text,.edgeLabel tspan{font-size:13px;font-weight:600;letter-spacing:-.08px;fill:#ffbada}\n.edgeLabel .label rect{fill:#29101c;stroke:#5f3548;stroke-width:1px;opacity:1;rx:13px;ry:13px}\n.edgePaths .flowchart-link{stroke-linecap:round;stroke-linejoin:round}\n.edgePaths .edge-thickness-normal{stroke-width:1px}\n.marker{stroke:#afafaf;fill:#afafaf}\n.node.blue .label-container{fill:#1d2e3e;stroke:#295088}\n.node.blue text,.node.blue tspan{fill:#ffffff}\n.node.green .label-container{fill:#1d3827;stroke:#35703e}\n.node.green text,.node.green tspan{fill:#ffffff}\n.node.yellow .label-container{fill:#42391c;stroke:#93782e}\n.node.yellow text,.node.yellow tspan{fill:#ffffff}\n.node.orange .label-container{fill:#442d21;stroke:#95532c}\n.node.orange text,.node.orange tspan{fill:#ffffff}\n.node.pink .label-container{fill:#452c38;stroke:#924e6e}\n.node.pink text,.node.pink tspan{fill:#ffffff}\n.node.purple .label-container{fill:#322841;stroke:#593b8f}\n.node.purple text,.node.purple tspan{fill:#ffffff}\n.node.gray .label-container{fill:#181818;stroke:#212121}\n.node.gray text,.node.gray tspan{fill:#afafaf}\n.node.red .label-container{fill:#442626;stroke:#9b3331}\n.node.red text,.node.red tspan{fill:#ffffff}"
+}

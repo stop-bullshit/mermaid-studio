@@ -1,0 +1,172 @@
+/* 编辑器按界面主题选择流程图配色 */
+.mermaid svg[aria-roledescription^="flowchart"] {
+  --cm-node: #e5f3ff;
+  --cm-soft: #f5faff;
+  --cm-ink: #004f99;
+  --cm-outline: #cedbe5;
+  --cm-border: rgba(0, 0, 0, 0.1);
+  --cm-link: #6e6e6e;
+}
+
+/* 深色模式使用浅色文字与低对比边框 */
+:is(.vscode-dark, .vscode-high-contrast) .mermaid svg[aria-roledescription^="flowchart"] {
+  --cm-node: #00284d;
+  --cm-soft: #000e1a;
+  --cm-ink: #99ceff;
+  --cm-outline: #1a3e5f;
+  --cm-border: rgba(255, 255, 255, 0.1);
+  --cm-link: #afafaf;
+}
+
+/* 标准节点沿用图中指定的填色和描边 */
+.mermaid svg[aria-roledescription^="flowchart"] .node > :is(rect, circle, ellipse, polygon, path.label-container):not([style*="fill"], [style*="stroke"], [fill="none"]) {
+  fill: var(--cm-node) !important;
+  stroke: var(--cm-border) !important;
+  stroke-width: 1px !important;
+}
+
+/* 普通矩形使用圆角，保留胶囊节点的形状 */
+.mermaid svg[aria-roledescription^="flowchart"] .node > rect:is(:not([rx]), [rx="0"], [rx="5"]) {
+  rx: 16px;
+  ry: 16px;
+}
+
+/* 判断节点用 :::decision 标记，避免误改其他多边形 */
+.mermaid svg[aria-roledescription^="flowchart"] .node:is(.decision, .mermaid-decision) > :is(rect, polygon, path.label-container):not([style*="fill"], [style*="stroke"]) {
+  fill: var(--cm-soft) !important;
+  stroke: var(--cm-outline) !important;
+  stroke-dasharray: 2 2 !important;
+}
+
+/* 节点文字兼容 SVG 和 HTML 两种标签 */
+.mermaid svg[aria-roledescription^="flowchart"] .node:not(:has(.label [style*="color:"], .label [style*="fill:"])) :is(text, tspan, .nodeLabel, .nodeLabel p) {
+  fill: var(--cm-ink) !important;
+  color: var(--cm-ink) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+
+/* 分支标签采用浅色圆角底 */
+.mermaid svg[aria-roledescription^="flowchart"] .edgeLabel rect {
+  opacity: 1 !important;
+  rx: 13px;
+  ry: 13px;
+  fill: var(--cm-soft) !important;
+  stroke: var(--cm-outline) !important;
+}
+
+/* HTML 标签保留原有尺寸，避免边框挤压文字 */
+.mermaid svg[aria-roledescription^="flowchart"] .edgeLabel :is(.labelBkg, span, p) {
+  background-color: var(--cm-soft) !important;
+  border-radius: 13px;
+}
+
+/* 分支文字与节点文字保持同色 */
+.mermaid svg[aria-roledescription^="flowchart"] .edgeLabel :is(text, tspan, span, p):not([style*="color"], [style*="fill"]) {
+  color: var(--cm-ink) !important;
+  fill: var(--cm-ink) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.08px;
+}
+
+/* 连线保留虚线、粗线和自定义颜色 */
+.mermaid svg[aria-roledescription^="flowchart"] .flowchart-link:not([style*="stroke:"]) {
+  stroke: var(--cm-link) !important;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.mermaid svg[aria-roledescription^="flowchart"] .flowchart-link.edge-thickness-normal:not([style*="stroke-width"]) {
+  stroke-width: 1px !important;
+}
+
+/* 默认箭头沿用连线颜色 */
+.mermaid svg[aria-roledescription^="flowchart"] marker:is([id$="-pointEnd"], [id$="-pointStart"]) path {
+  fill: var(--cm-link) !important;
+  stroke: var(--cm-link) !important;
+}
+
+/* 按流程图节点上的颜色类分别着色 */
+.mermaid svg[aria-roledescription^="flowchart"] .node.blue {
+  --cm-node: #deefff; --cm-border: #9cc4fc; --cm-ink: #2c67c5;
+}
+:is(.vscode-dark, .vscode-high-contrast) .mermaid svg[aria-roledescription^="flowchart"] .node.blue {
+  --cm-node: #1d2e3e; --cm-border: #295088; --cm-ink: #ffffff;
+}
+.mermaid svg[aria-roledescription^="flowchart"] .node.green {
+  --cm-node: #daf4e4; --cm-border: #9dd8a5; --cm-ink: #2c6732;
+}
+:is(.vscode-dark, .vscode-high-contrast) .mermaid svg[aria-roledescription^="flowchart"] .node.green {
+  --cm-node: #1d3827; --cm-border: #35703e; --cm-ink: #ffffff;
+}
+.mermaid svg[aria-roledescription^="flowchart"] .node.yellow {
+  --cm-node: #fff6d9; --cm-border: #fbe095; --cm-ink: #95611f;
+}
+:is(.vscode-dark, .vscode-high-contrast) .mermaid svg[aria-roledescription^="flowchart"] .node.yellow {
+  --cm-node: #42391c; --cm-border: #93782e; --cm-ink: #ffffff;
+}
+.mermaid svg[aria-roledescription^="flowchart"] .node.orange {
+  --cm-node: #fee7db; --cm-border: #f6b48d; --cm-ink: #87401d;
+}
+:is(.vscode-dark, .vscode-high-contrast) .mermaid svg[aria-roledescription^="flowchart"] .node.orange {
+  --cm-node: #442d21; --cm-border: #95532c; --cm-ink: #ffffff;
+}
+.mermaid svg[aria-roledescription^="flowchart"] .node.pink {
+  --cm-node: #ffe6f2; --cm-border: #f8b4d4; --cm-ink: #000000;
+}
+:is(.vscode-dark, .vscode-high-contrast) .mermaid svg[aria-roledescription^="flowchart"] .node.pink {
+  --cm-node: #452c38; --cm-border: #924e6e; --cm-ink: #ffffff;
+}
+.mermaid svg[aria-roledescription^="flowchart"] .node.purple {
+  --cm-node: #efe5fe; --cm-border: #c1a3f7; --cm-ink: #4e2f88;
+}
+:is(.vscode-dark, .vscode-high-contrast) .mermaid svg[aria-roledescription^="flowchart"] .node.purple {
+  --cm-node: #322841; --cm-border: #593b8f; --cm-ink: #ffffff;
+}
+.mermaid svg[aria-roledescription^="flowchart"] .node.gray {
+  --cm-node: #ededed; --cm-border: #cdcdcd; --cm-ink: #303030;
+}
+:is(.vscode-dark, .vscode-high-contrast) .mermaid svg[aria-roledescription^="flowchart"] .node.gray {
+  --cm-node: #181818; --cm-border: #212121; --cm-ink: #afafaf;
+}
+.mermaid svg[aria-roledescription^="flowchart"] .node.red {
+  --cm-node: #fee1e0; --cm-border: #fc9592; --cm-ink: #911e1b;
+}
+:is(.vscode-dark, .vscode-high-contrast) .mermaid svg[aria-roledescription^="flowchart"] .node.red {
+  --cm-node: #442626; --cm-border: #9b3331; --cm-ink: #ffffff;
+}
+
+/* 分支标签留出圆角边缘，不改变 Mermaid 的文字测量宽度 */
+.mermaid svg[aria-roledescription^="flowchart"] .edgeLabel foreignObject {
+  overflow: visible;
+}
+.mermaid svg[aria-roledescription^="flowchart"] .labelBkg:has(span.edgeLabel:not(:empty)) {
+  box-shadow: 0 0 0 3px var(--cm-soft), 0 0 0 4px var(--cm-outline);
+  border-radius: 13px;
+}
+
+/* 分组使用低对比度底色与标题 */
+.mermaid svg[aria-roledescription^="flowchart"] .cluster > rect:not([style*="fill"]) {
+  fill: var(--cm-soft) !important;
+  stroke: var(--cm-outline) !important;
+  rx: 12px;
+}
+.mermaid svg[aria-roledescription^="flowchart"] .cluster-label :is(text,tspan,span,p) {
+  color: var(--cm-ink) !important;
+  fill: var(--cm-ink) !important;
+}
+
+/* 时序图仅调整参与者和注释的颜色 */
+.mermaid svg[aria-roledescription^="sequence"] {
+  --cm-node: #e5f3ff; --cm-ink: #004f99; --cm-outline: #cedbe5;
+}
+:is(.vscode-dark, .vscode-high-contrast) .mermaid svg[aria-roledescription^="sequence"] {
+  --cm-node: #00284d; --cm-ink: #99ceff; --cm-outline: #1a3e5f;
+}
+.mermaid svg[aria-roledescription^="sequence"] :is(rect.actor, rect.note) {
+  fill: var(--cm-node) !important;
+  stroke: var(--cm-outline) !important;
+}
+.mermaid svg[aria-roledescription^="sequence"] :is(text.actor, text.actor tspan, text.noteText, text.noteText tspan) {
+  fill: var(--cm-ink) !important;
+}

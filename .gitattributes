@@ -1,0 +1,6 @@
+# 统一文本换行，单页构建产物保持原始字节
+* text=auto eol=lf
+*.png binary
+docs/index.html -text -diff linguist-generated
+themes/*.json linguist-generated
+THIRD_PARTY_NOTICES.txt linguist-generated

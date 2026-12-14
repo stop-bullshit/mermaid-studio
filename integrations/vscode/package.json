@@ -1,0 +1,15 @@
+{
+  "name": "codex-mermaid-style",
+  "displayName": "Codex Mermaid 样式（本地）",
+  "description": "为内置 Markdown 预览中的 Mermaid 流程图和时序图应用明暗样式，仅包含 CSS。",
+  "version": "1.0.0",
+  "publisher": "local-preview",
+  "license": "MIT",
+  "engines": { "vscode": "^1.104.0" },
+  "categories": ["Other"],
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": true },
+    "virtualWorkspaces": true
+  },
+  "contributes": { "markdown.previewStyles": ["./mermaid.css"] }
+}

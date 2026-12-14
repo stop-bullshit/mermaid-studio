@@ -1,0 +1,99 @@
+/* 编辑器按界面主题选择流程图配色 */
+:is(.mermaid, .md-diagram) svg[aria-roledescription^="flowchart"] {
+  --cm-node: #e5f3ff;
+  --cm-soft: #f5faff;
+  --cm-ink: #004f99;
+  --cm-outline: #cedbe5;
+  --cm-border: rgba(0, 0, 0, 0.1);
+  --cm-link: #6e6e6e;
+}
+
+/* 没有指定浅色主题的编辑器跟随系统 */
+@media (prefers-color-scheme: dark) {
+  :is(.mermaid, .md-diagram) svg[aria-roledescription^="flowchart"]:not(:is(.theme-light, .vscode-light, [data-theme="light"]) *) {
+    --cm-node: #00284d;
+    --cm-soft: #000e1a;
+    --cm-ink: #99ceff;
+    --cm-outline: #1a3e5f;
+    --cm-border: rgba(255, 255, 255, 0.1);
+    --cm-link: #afafaf;
+  }
+}
+
+/* 深色模式使用浅色文字与低对比边框 */
+:is(.theme-dark, .vscode-dark, [data-theme="dark"]) :is(.mermaid, .md-diagram) svg[aria-roledescription^="flowchart"] {
+  --cm-node: #00284d;
+  --cm-soft: #000e1a;
+  --cm-ink: #99ceff;
+  --cm-outline: #1a3e5f;
+  --cm-border: rgba(255, 255, 255, 0.1);
+  --cm-link: #afafaf;
+}
+
+/* 标准节点沿用图中指定的填色和描边 */
+:is(.mermaid, .md-diagram) svg[aria-roledescription^="flowchart"] .node > :is(rect, circle, ellipse, polygon, path.label-container):not([style*="fill"], [style*="stroke"], [fill="none"]) {
+  fill: var(--cm-node) !important;
+  stroke: var(--cm-border) !important;
+  stroke-width: 1px !important;
+}
+
+/* 普通矩形使用圆角，保留胶囊节点的形状 */
+:is(.mermaid, .md-diagram) svg[aria-roledescription^="flowchart"] .node > rect:is(:not([rx]), [rx="0"], [rx="5"]) {
+  rx: 16px;
+  ry: 16px;
+}
+
+/* 判断节点用 :::decision 标记，避免误改其他多边形 */
+:is(.mermaid, .md-diagram) svg[aria-roledescription^="flowchart"] .node:is(.decision, .mermaid-decision) > :is(rect, polygon, path.label-container):not([style*="fill"], [style*="stroke"]) {
+  fill: var(--cm-soft) !important;
+  stroke: var(--cm-outline) !important;
+  stroke-dasharray: 2 2 !important;
+}
+
+/* 节点文字兼容 SVG 和 HTML 两种标签 */
+:is(.mermaid, .md-diagram) svg[aria-roledescription^="flowchart"] .node:not(:has(.label [style*="color:"], .label [style*="fill:"])) :is(text, tspan, .nodeLabel, .nodeLabel p) {
+  fill: var(--cm-ink) !important;
+  color: var(--cm-ink) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+
+/* 分支标签采用浅色圆角底 */
+:is(.mermaid, .md-diagram) svg[aria-roledescription^="flowchart"] .edgeLabel rect {
+  opacity: 1 !important;
+  rx: 13px;
+  ry: 13px;
+  fill: var(--cm-soft) !important;
+  stroke: var(--cm-outline) !important;
+}
+
+/* HTML 标签保留原有尺寸，避免边框挤压文字 */
+:is(.mermaid, .md-diagram) svg[aria-roledescription^="flowchart"] .edgeLabel :is(.labelBkg, span, p) {
+  background-color: var(--cm-soft) !important;
+  border-radius: 13px;
+}
+
+/* 分支文字与节点文字保持同色 */
+:is(.mermaid, .md-diagram) svg[aria-roledescription^="flowchart"] .edgeLabel :is(text, tspan, span, p):not([style*="color"], [style*="fill"]) {
+  color: var(--cm-ink) !important;
+  fill: var(--cm-ink) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.08px;
+}
+
+/* 连线保留虚线、粗线和自定义颜色 */
+:is(.mermaid, .md-diagram) svg[aria-roledescription^="flowchart"] .flowchart-link:not([style*="stroke:"]) {
+  stroke: var(--cm-link) !important;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+:is(.mermaid, .md-diagram) svg[aria-roledescription^="flowchart"] .flowchart-link.edge-thickness-normal:not([style*="stroke-width"]) {
+  stroke-width: 1px !important;
+}
+
+/* 默认箭头沿用连线颜色 */
+:is(.mermaid, .md-diagram) svg[aria-roledescription^="flowchart"] marker:is([id$="-pointEnd"], [id$="-pointStart"]) path {
+  fill: var(--cm-link) !important;
+  stroke: var(--cm-link) !important;
+}

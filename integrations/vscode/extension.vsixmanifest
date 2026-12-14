@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
+  <!-- 注册仅提供 Markdown 预览样式的本地扩展 -->
+  <Metadata>
+    <Identity Language="zh-CN" Id="codex-mermaid-style" Version="1.0.0" Publisher="local-preview" />
+    <DisplayName>Codex Mermaid 样式（本地）</DisplayName>
+    <Description xml:space="preserve">为内置 Markdown 预览中的 Mermaid 流程图和时序图应用明暗样式，仅包含 CSS。</Description>
+    <Categories>Other</Categories>
+    <Properties>
+      <Property Id="Microsoft.VisualStudio.Code.Engine" Value="^1.104.0" />
+      <Property Id="Microsoft.VisualStudio.Code.ExtensionKind" Value="ui,workspace" />
+      <Property Id="Microsoft.VisualStudio.Code.ExecutesCode" Value="false" />
+    </Properties>
+  </Metadata>
+  <Installation><InstallationTarget Id="Microsoft.VisualStudio.Code" /></Installation>
+  <Dependencies />
+  <Assets>
+    <Asset Type="Microsoft.VisualStudio.Code.Manifest" Path="extension/package.json" Addressable="true" />
+  </Assets>
+</PackageManifest>
