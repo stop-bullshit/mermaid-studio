@@ -2,7 +2,7 @@ import { parse, stringify } from 'yaml';
 
 // 流程图配色按节点、判断、文字、判断边框排列，最后两项用于单独设置标签底色和边框。
 export const colors = {
-  blue:   ['蓝色', '#3987ed', ['#e5f3ff','#f5faff','#004f99','#cedbe5'], ['#00284d','#000e1a','#99ceff','#1a3e5f']],
+  blue:   ['蓝色', '#3987ed', ['#deecf8','#ffffff','#0169cc','#0169cc'], ['#00284d','#000e1a','#99ceff','#1a3e5f']],
   green:  ['绿色', '#35a873', ['#d9f4e4','#edfaf2','#00692a','#c3dccd','#edfaf2','#a6d3b8'], ['#003716','#021c0c','#8cdfad','#1a4b2d']],
   yellow: ['黄色', '#e4b327', ['#fff6d9','#fffbed','#6e5400','#e5ddc3'], ['#4d3b00','#271d00','#ffe48c','#5f4f1a']],
   orange: ['橙色', '#eb8640', ['#ffe7d9','#fff5f0','#6d2e0f','#e5d0c3'], ['#4a2206','#281105','#ffb790','#5c381f']],
@@ -36,6 +36,19 @@ export const examples = {
     B -->|通过| C[发送确认]:::green
     B -->|补件| D[通知补充]:::orange
     B -->|拒绝| E[告知原因]:::red`,
+  elk: `flowchart TD
+    A["作者提交文章<br/>附上摘要、封面和参考资料"] --> B[文章类型]:::decision
+    B -->|原创文章| C[检查引用和图片来源]
+    B -->|翻译文章| D["核对原文链接<br/>确认翻译授权范围"]
+    C --> E[编辑整理审阅意见]
+    D --> E
+    E --> F[需要作者修改？]:::decision
+    F -->|是| G["发回作者修订<br/>保留本次审阅记录"]:::wide
+    F -->|否| H["生成排版预览<br/>检查标题与正文的显示效果"]
+    G -->|修订完成| H
+    G -->|暂缓发布| I["保存当前草稿和修改建议<br/>等待作者重新提交"]:::wide
+    H --> J[确认发布日期]
+    J --> K["发布文章并通知订阅者"]:::wide`,
   sequence: `sequenceDiagram
     autonumber
     participant U as 申请人
@@ -58,7 +71,7 @@ export const examples = {
 // 编辑器使用标准 Mermaid 参数，布局由宿主提供。
 export function theme(key, dark, flow = true, body = null) {
   const [node, soft, ink, stroke, chip = soft, rim = stroke] = colors[key][dark ? 3 : 2];
-  const wire = dark ? '#afafaf' : '#6e6e6e';
+  const wire = dark ? '#afafaf' : '#888787';
   const border = dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.1)';
   const config = {
     theme: 'base', look: 'classic', htmlLabels: false,
@@ -82,7 +95,7 @@ export function theme(key, dark, flow = true, body = null) {
     return config;
   }
   // 普通渲染器保留菱形，指定 decision 类时也可直接使用虚线矩形。
-  config.flowchart = { padding: 16, nodeSpacing: 48, rankSpacing: 56, diagramPadding: 18 };
+  config.flowchart = { minNodeWidth: 0, wrappingWidth: 196, padding: 18, nodeSpacing: 48, rankSpacing: 56, diagramPadding: 8 };
   config.themeCSS = `.node rect{rx:16px;ry:16px}
 .node .label-container{stroke:${border};stroke-width:1px}
 .node text,.node tspan{font-size:14px;font-weight:600;fill:${ink}}
@@ -99,9 +112,50 @@ export function theme(key, dark, flow = true, body = null) {
     if (body !== null && (!reference.test(body) || defined.test(body))) continue;
     const [fill, line, text] = variants[Number(dark)].split(' ');
     config.themeCSS += `\n.node.${name} .label-container{fill:${fill};stroke:${line}}
-.node.${name} text,.node.${name} tspan{fill:${text}}`;
+.node.${name} text,.node.${name} tspan{fill:${text}}
+.node.${name} .nodeLabel,.node.${name} .nodeLabel p{color:${text}}`;
   }
   return config;
+}
+
+// 配置编辑器的 ELK 流程图，不改变其他类型图表的布局引擎。
+const editorFlow = {minNodeWidth: 0, wrappingWidth: 196, padding: 18};
+export function editorTheme(key, dark) {
+  const config = theme(key, dark);
+  Object.assign(config.themeVariables, theme(key, dark, false).themeVariables);
+  const { primaryTextColor, primaryBorderColor, edgeLabelBackground, lineColor } = config.themeVariables;
+  config.elk = {preset:'legacy'};
+  config.flowchart = {layout:'elk', htmlLabels:true, ...editorFlow};
+  config.htmlLabels = true;
+  // HTML 标签在测量阶段确定行距与内边距，确保汇合处的连线留白。
+  config.themeCSS += `
+.node foreignObject>div,.node .nodeLabel,.node .nodeLabel p{font:600 14px/1.1 "Segoe UI","Microsoft YaHei",sans-serif!important;letter-spacing:normal;margin:0!important;padding:0!important}
+.node foreignObject>div{display:table-cell!important;height:24px;vertical-align:middle}
+.node.wide foreignObject>div{min-width:196px}
+.node .nodeLabel,.node .nodeLabel p{color:${primaryTextColor}}
+.labelBkg,span.edgeLabel,span.edgeLabel p{font:600 13px/24px "Segoe UI","Microsoft YaHei",sans-serif!important;letter-spacing:-.08px;margin:0!important;padding:0!important;color:${primaryTextColor};background-color:${edgeLabelBackground}}
+.labelBkg:has(span.edgeLabel:not(:empty)){box-sizing:border-box;padding:0 11px!important;border:1px solid ${primaryBorderColor};border-radius:13px}
+marker[id$="-pointEnd"],marker[id$="-pointStart"]{overflow:visible}
+marker[id$="-pointEnd"] path,marker[id$="-pointStart"] path{fill:none!important;stroke:${lineColor};stroke-width:1.25px!important;stroke-dasharray:none!important;stroke-linecap:round;stroke-linejoin:round}
+marker[id$="-pointEnd"] path{d:path("M0 0 L5 5 L0 10")}
+marker[id$="-pointStart"] path{d:path("M10 0 L5 5 L10 10")}`;
+  return config;
+}
+
+// 编辑器版保留图名和原始节点语义，配色由已安装的样式负责。
+export function editorDiagram({body, meta}) {
+  const original = meta.config || {};
+  const config = {
+    ...original, layout: 'elk',
+    elk: {...original.elk, preset: 'legacy'},
+    flowchart: {...original.flowchart, ...editorFlow},
+    themeVariables: {...original.themeVariables, fontSize: '14px'}
+  };
+  delete config.flowchart.layout;
+  delete config.flowchart.htmlLabels;
+  delete config.htmlLabels;
+  const header = stringify({...meta, config}, {lineWidth: 0}).trimEnd();
+  return '---\n' + header + '\n---\n' + body;
 }
 
 // 提取单张图，保留已有标题和非样式设置。

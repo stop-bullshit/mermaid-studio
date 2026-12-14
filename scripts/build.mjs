@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { build } from 'esbuild';
-import { colors, theme } from '../src/theme.mjs';
+import { colors, editorTheme, editorDiagram, examples, readSource, portable, fenced } from '../src/theme.mjs';
 
 // 在离线工具中保留项目许可，并汇总随页面发布的第三方许可。
 const { packages } = JSON.parse(readFileSync('package-lock.json', 'utf8'));
@@ -52,10 +52,16 @@ writeFileSync('docs/index.html', html);
 mkdirSync('themes', { recursive: true });
 for (const key of Object.keys(colors)) {
   for (const dark of [false, true]) {
-    const config = theme(key, dark);
-    Object.assign(config.themeVariables, theme(key, dark, false).themeVariables);
+    const config = editorTheme(key, dark);
     const filename = `${key}-${dark ? 'dark' : 'light'}.json`;
     writeFileSync(`themes/${filename}`, JSON.stringify(config, null, 2) + '\n');
   }
+}
+// 公共示例和调色台共用同一份源码及配置。
+mkdirSync('examples', {recursive:true});
+writeFileSync('examples/elk.md', fenced(editorDiagram(readSource(examples.elk))) + '\n');
+for (const name of ['flowchart', 'multicolor', 'sequence']) {
+  const body = name === 'flowchart' ? examples.flow.replace('B{资料齐全？}', 'B[资料齐全？]:::decision') : examples[name];
+  writeFileSync('examples/' + name + '.md', fenced(portable(readSource(body), 'blue', false)) + '\n');
 }
 console.log(`已生成 docs/index.html 和 ${Object.keys(colors).length * 2} 份主题配置。`);

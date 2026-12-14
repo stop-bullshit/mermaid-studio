@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { colors, examples, theme, readSource, portable, fenced } from '../src/theme.mjs';
+import { colors, examples, editorTheme, editorDiagram, readSource, portable, fenced } from '../src/theme.mjs';
 
 // 核对主题 JSON 与调色台实际导出的配色。
 test('七种颜色各有明暗版本，流程图和时序图配色一致', () => {
@@ -11,13 +11,46 @@ test('七种颜色各有明暗版本，流程图和时序图配色一致', () =>
     for (const dark of [true, false]) {
       const file = 'themes/' + name + (dark ? '-dark.json' : '-light.json');
       const config = JSON.parse(readFileSync(file, 'utf8'));
-      const expected = theme(name, dark);
-      Object.assign(expected.themeVariables, theme(name, dark, false).themeVariables);
+      const expected = editorTheme(name, dark);
       assert.deepEqual(config, expected);
       assert.equal(config.themeVariables.primaryColor, palette[dark ? 3 : 2][0]);
       assert.equal(config.themeVariables.actorBkg, config.themeVariables.primaryColor);
+      assert.equal(config.flowchart.layout, 'elk');
+      assert.equal(config.flowchart.wrappingWidth, 196);
+      assert.match(config.themeCSS, /pointEnd/);
+      assert.match(config.themeCSS, /pointStart/);
+      assert.match(config.themeCSS, /\.node\.wide/);
     }
   }
+});
+
+// 编辑器版只指定排版，保留自定义节点、文字和其他 Mermaid 参数。
+test('ELK 示例可重复复制，保留判断、宽节点和长文本', () => {
+  const code = readFileSync('examples/elk.md', 'utf8');
+  const parsed = readSource(code);
+  assert.equal(parsed.body, examples.elk);
+  assert.equal(fenced(editorDiagram(parsed)), code.trim());
+  assert.equal(parsed.meta.config.layout, 'elk');
+  assert.equal(parsed.meta.config.elk.preset, 'legacy');
+  assert.equal(parsed.meta.config.flowchart.minNodeWidth, 0);
+  assert.equal(parsed.meta.config.flowchart.padding, 18);
+  assert.equal(parsed.meta.config.themeCSS, undefined);
+  assert.ok(parsed.body.includes(':::decision') && parsed.body.includes(':::wide'));
+  assert.equal((parsed.body.match(/-->/g) || []).length, 12);
+});
+
+// 浅色蓝主题对齐用户样式，Markdown 仍能交给无 ELK 的渲染器。
+test('编辑器优先使用图内 ELK，通用版不依赖 ELK', () => {
+  const input = readSource('---\ntitle: 校验\nconfig:\n  flowchart:\n    layout: dagre\n    curve: step\n---\n' + examples.flow);
+  const elk = readSource(editorDiagram(input));
+  assert.equal(elk.meta.title, '校验');
+  assert.equal(elk.body, examples.flow);
+  assert.equal(elk.meta.config.flowchart.layout, undefined);
+  assert.equal(elk.meta.config.flowchart.curve, 'step');
+  const generic = readSource(portable(elk,'blue',false));
+  assert.equal(generic.meta.config.layout, undefined);
+  assert.equal(generic.meta.config.themeVariables.primaryColor, '#deecf8');
+  assert.equal(generic.meta.config.themeVariables.primaryTextColor, '#0169cc');
 });
 
 // 已有配置切换主题后保留图名、正文和自定义方向。

@@ -103,14 +103,15 @@ dialog textarea{height:36vh;border:1px solid var(--hair);padding:10px}
   </div>
   <div class="workspace">
     <section>
-      <div class="bar"><h2><label for="source">Mermaid 源码</label></h2><select aria-label="载入示例" id="example"><option value="">载入示例</option><option value="flow">分支流程图</option><option value="multicolor">多色节点</option><option value="sequence">时序图</option><option value="group">分组流程图</option></select></div>
+      <div class="bar"><h2><label for="source">Mermaid 源码</label></h2><select aria-label="载入示例" id="example"><option value="">载入示例</option><option value="flow">分支流程图</option><option value="elk">长文本与多分支</option><option value="multicolor">多色节点</option><option value="sequence">时序图</option><option value="group">分组流程图</option></select></div>
       <div class="edit"><pre id="lines" aria-hidden="true"></pre><textarea id="source" wrap="off" spellcheck="false" placeholder="粘贴一张 Mermaid 图或代码块"></textarea></div>
       <div class="status"><span id="count"></span><button class="bare" id="md" disabled>下载 .md</button><button class="bare" id="json" disabled>下载主题 JSON</button></div>
     </section>
     <section>
       <div class="bar"><h2>实时预览</h2><div class="row"><button id="out" class="bare" aria-label="缩小">−</button><button id="zoom" class="bare" title="点击恢复原始尺寸">100%</button><button id="in" class="bare" aria-label="放大">＋</button><button id="fit">适应窗口</button></div></div>
       <div class="view"><div id="scroll"><img alt="Mermaid 图表预览" id="diagram" hidden></div><pre id="error" role="alert" hidden></pre></div>
-      <div class="status"><span id="info" role="status">正在排版…</span><span id="size"></span></div>
+      <!-- 将当前流程图复制到已配置样式的编辑器 -->
+      <div class="status"><span id="info" role="status">正在排版…</span><button class="bare" id="copyElk" title="复制带 ELK 布局的 Markdown，配色由 VS Code 或 Typora 提供" hidden disabled>复制 ELK 版</button><span id="size"></span></div>
     </section>
   </div>
   <!-- 在线版和单文件版共用公开说明与离线下载入口 -->
@@ -129,6 +130,7 @@ dialog textarea{height:36vh;border:1px solid var(--hair);padding:10px}
   <h2>在其他编辑器里使用</h2>
   <p>粘贴一张图的源码或完整的 mermaid 代码块，选好配色后点击「复制 Markdown」。支持图内 YAML 配置的编辑器可以直接预览和修改。已有标题会保留，主题和布局以当前选择为准。</p>
   <p>「通用 Markdown」使用本页内置的 Mermaid 11.16.0 预览复制结果。不同编辑器对主题样式和布局的支持程度不同。</p>
+  <p>已配置编辑器样式时，点击「复制 ELK 版」保留流程图源码，附上布局、换行宽度和内边距。此版本不嵌入调色台配色。用 <code>B[通过？]:::decision</code> 指定虚线判断框，用 <code>C[详细说明]:::wide</code> 指定宽节点。</p>
   <p>「Codex 风格」额外调整流程图的 ELK 排版、虚线判断框、箭头和标签。需要保留外观时导出 SVG 或 PNG。图片带有当前明暗底色，不含画布网点。时序图等其他类型只应用主题。</p>
   <p>要为现有文档启用样式，请查看 <a href="https://github.com/stop-bullshit/mermaid-studio/blob/main/docs/vscode.md" target="_blank" rel="noopener noreferrer">VS Code 与 MPE 指南</a> 或 <a href="https://github.com/stop-bullshit/mermaid-studio/blob/main/docs/typora.md" target="_blank" rel="noopener noreferrer">Typora 指南</a>。</p>
   <p>图表在浏览器内处理，刷新或关闭前请保存源码。下载单文件 HTML 后可离线使用。本项目独立实现，未嵌入 Codex 客户端代码。</p>

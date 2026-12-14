@@ -1,6 +1,6 @@
 import mermaid from 'mermaid';
 import elkLayouts from '@mermaid-js/layout-elk';
-import {colors, examples, theme, readSource, portable, fenced} from './theme.mjs';
+import {colors, examples, editorTheme, editorDiagram, readSource, portable, fenced} from './theme.mjs';
 import notices from '../THIRD_PARTY_NOTICES.txt';
 
 // 离线预览先统一节点尺寸，再交给开源 ELK 排版。
@@ -22,6 +22,8 @@ mermaid.registerLayoutLoaders([{
           node.labelPaddingX = 36;
           node.height = Math.max(60, node.height || 0);
           node.padding = 16;
+          // 宽节点为换行后的短句保留相同的可用宽度。
+          if (node.cssClasses?.split(/\s+/).includes('wide')) node.width = Math.max(268, node.width || 0);
         }
         await engine.render(graph, svg, helpers, options);
         const root = svg.node();
@@ -61,7 +63,7 @@ mermaid.registerLayoutLoaders([{
 const el = id => document.getElementById(id);
 const source = el('source');
 const diagram = el('diagram');
-const actions = ['md', 'copy', 'svg', 'png', 'json'].map(el);
+const actions = ['md', 'copy', 'copyElk', 'svg', 'png', 'json'].map(el);
 let color = 'blue', dark = false, enhanced = true, generation = 0;
 let pending = Promise.resolve(), timer, toast, current, zoom;
 let lastExample = examples.flow;
@@ -105,7 +107,7 @@ async function draw(id) {
     const parsed = readSource(source.value);
     const code = portable(parsed, color, dark);
     const useElk = enhanced && parsed.flow;
-    const config = theme(color, dark, parsed.flow);
+    const config = editorTheme(color, dark);
     mermaid.initialize({
       startOnLoad:false, securityLevel:'strict', suppressErrorRendering:true,
       layout:useElk ? 'studio' : 'dagre',
@@ -118,7 +120,9 @@ async function draw(id) {
     diagram.src = URL.createObjectURL(output.blob);
     await diagram.decode();
     if (id !== generation) return;
-    current = {...output, markdown:fenced(code), config};
+    // 保留通用版和带 ELK 布局的编辑器版，二者都可以继续编辑。
+    current = {...output, markdown:fenced(code), elk:parsed.flow ? fenced(editorDiagram(parsed)) : null, config};
+    el('copyElk').hidden = !parsed.flow;
     diagram.hidden = false;
     resize();
     el('info').textContent = useElk ? 'ELK 排版 · 增强流程图' : 'Mermaid 11.16.0 · 通用主题';
@@ -218,17 +222,19 @@ function notify(message) {
 el('svg').onclick = () => save(current.blob, 'svg');
 el('md').onclick = () => save(new Blob([current.markdown + '\n'], {type:'text/markdown;charset=utf-8'}), 'md');
 el('json').onclick = () => save(new Blob([JSON.stringify(current.config,null,2)], {type:'application/json'}), 'json');
-el('copy').onclick = async () => {
-  const code = current.markdown;
+// 浏览器未授权剪贴板时，两种代码块都可以从弹窗复制。
+async function copyDiagram(code, message) {
   try {
     await navigator.clipboard.writeText(code);
-    notify('已复制带主题的 Markdown');
+    notify(message);
   } catch {
     el('manualText').value = code;
     el('manual').showModal();
     el('manualText').select();
   }
-};
+}
+el('copy').onclick = () => copyDiagram(current.markdown, '已复制带主题的 Markdown');
+el('copyElk').onclick = () => copyDiagram(current.elk, '已复制 ELK 流程图，配色由编辑器样式提供');
 el('png').onclick = () => {
   // 普通图导出两倍分辨率，超长图限制画布开销。
   const {width, height} = current;

@@ -1,8 +1,20 @@
 # Mermaid 样式预览
 
-这份文档没有内嵌主题。用编辑器预览时，第一张图应显示蓝色圆角节点和虚线判断框，分支末端分别是绿色和橙色。
+第一张图在代码块内启用 ELK 布局，配色来自编辑器。应用样式后，应看到蓝色圆角节点、虚线判断框和圆角折线，分支末端分别是绿色和橙色。
 
 ```mermaid
+---
+config:
+  layout: elk
+  elk:
+    preset: legacy
+  flowchart:
+    minNodeWidth: 0
+    wrappingWidth: 196
+    padding: 18
+  themeVariables:
+    fontSize: 14px
+---
 flowchart LR
     A[提交申请] --> B[资料齐全？]:::decision
     B -->|是| C[进入审核]:::green

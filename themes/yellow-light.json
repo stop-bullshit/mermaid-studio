@@ -1,7 +1,7 @@
 {
   "theme": "base",
   "look": "classic",
-  "htmlLabels": false,
+  "htmlLabels": true,
   "fontFamily": "Segoe UI, Microsoft YaHei, Arial",
   "themeVariables": {
     "darkMode": false,
@@ -9,7 +9,7 @@
     "primaryColor": "#fff6d9",
     "primaryTextColor": "#6e5400",
     "primaryBorderColor": "#e5ddc3",
-    "lineColor": "#6e6e6e",
+    "lineColor": "#888787",
     "textColor": "#6e5400",
     "secondaryColor": "#fffbed",
     "tertiaryColor": "#fffbed",
@@ -19,8 +19,8 @@
     "actorBkg": "#fff6d9",
     "actorBorder": "#e5ddc3",
     "actorTextColor": "#6e5400",
-    "actorLineColor": "#6e6e6e",
-    "signalColor": "#6e6e6e",
+    "actorLineColor": "#888787",
+    "signalColor": "#888787",
     "signalTextColor": "#252525",
     "sequenceNumberColor": "#ffffff",
     "noteBkgColor": "#fffbed",
@@ -32,10 +32,14 @@
     "loopTextColor": "#252525"
   },
   "flowchart": {
-    "padding": 16,
-    "nodeSpacing": 48,
-    "rankSpacing": 56,
-    "diagramPadding": 18
+    "layout": "elk",
+    "htmlLabels": true,
+    "minNodeWidth": 0,
+    "wrappingWidth": 196,
+    "padding": 18
   },
-  "themeCSS": ".node rect{rx:16px;ry:16px}\n.node .label-container{stroke:rgba(0,0,0,.1);stroke-width:1px}\n.node text,.node tspan{font-size:14px;font-weight:600;fill:#6e5400}\n.node.decision .label-container,.node.mermaid-decision .label-container{fill:#fffbed;stroke:#e5ddc3;stroke-dasharray:2 2}\n.edgeLabel text,.edgeLabel tspan{font-size:13px;font-weight:600;letter-spacing:-.08px;fill:#6e5400}\n.edgeLabel .label rect{fill:#fffbed;stroke:#e5ddc3;stroke-width:1px;opacity:1;rx:13px;ry:13px}\n.edgePaths .flowchart-link{stroke-linecap:round;stroke-linejoin:round}\n.edgePaths .edge-thickness-normal{stroke-width:1px}\n.marker{stroke:#6e6e6e;fill:#6e6e6e}\n.node.blue .label-container{fill:#deefff;stroke:#9cc4fc}\n.node.blue text,.node.blue tspan{fill:#2c67c5}\n.node.green .label-container{fill:#daf4e4;stroke:#9dd8a5}\n.node.green text,.node.green tspan{fill:#2c6732}\n.node.yellow .label-container{fill:#fff6d9;stroke:#fbe095}\n.node.yellow text,.node.yellow tspan{fill:#95611f}\n.node.orange .label-container{fill:#fee7db;stroke:#f6b48d}\n.node.orange text,.node.orange tspan{fill:#87401d}\n.node.pink .label-container{fill:#ffe6f2;stroke:#f8b4d4}\n.node.pink text,.node.pink tspan{fill:#000000}\n.node.purple .label-container{fill:#efe5fe;stroke:#c1a3f7}\n.node.purple text,.node.purple tspan{fill:#4e2f88}\n.node.gray .label-container{fill:#ededed;stroke:#cdcdcd}\n.node.gray text,.node.gray tspan{fill:#303030}\n.node.red .label-container{fill:#fee1e0;stroke:#fc9592}\n.node.red text,.node.red tspan{fill:#911e1b}"
+  "themeCSS": ".node rect{rx:16px;ry:16px}\n.node .label-container{stroke:rgba(0,0,0,.1);stroke-width:1px}\n.node text,.node tspan{font-size:14px;font-weight:600;fill:#6e5400}\n.node.decision .label-container,.node.mermaid-decision .label-container{fill:#fffbed;stroke:#e5ddc3;stroke-dasharray:2 2}\n.edgeLabel text,.edgeLabel tspan{font-size:13px;font-weight:600;letter-spacing:-.08px;fill:#6e5400}\n.edgeLabel .label rect{fill:#fffbed;stroke:#e5ddc3;stroke-width:1px;opacity:1;rx:13px;ry:13px}\n.edgePaths .flowchart-link{stroke-linecap:round;stroke-linejoin:round}\n.edgePaths .edge-thickness-normal{stroke-width:1px}\n.marker{stroke:#888787;fill:#888787}\n.node.blue .label-container{fill:#deefff;stroke:#9cc4fc}\n.node.blue text,.node.blue tspan{fill:#2c67c5}\n.node.blue .nodeLabel,.node.blue .nodeLabel p{color:#2c67c5}\n.node.green .label-container{fill:#daf4e4;stroke:#9dd8a5}\n.node.green text,.node.green tspan{fill:#2c6732}\n.node.green .nodeLabel,.node.green .nodeLabel p{color:#2c6732}\n.node.yellow .label-container{fill:#fff6d9;stroke:#fbe095}\n.node.yellow text,.node.yellow tspan{fill:#95611f}\n.node.yellow .nodeLabel,.node.yellow .nodeLabel p{color:#95611f}\n.node.orange .label-container{fill:#fee7db;stroke:#f6b48d}\n.node.orange text,.node.orange tspan{fill:#87401d}\n.node.orange .nodeLabel,.node.orange .nodeLabel p{color:#87401d}\n.node.pink .label-container{fill:#ffe6f2;stroke:#f8b4d4}\n.node.pink text,.node.pink tspan{fill:#000000}\n.node.pink .nodeLabel,.node.pink .nodeLabel p{color:#000000}\n.node.purple .label-container{fill:#efe5fe;stroke:#c1a3f7}\n.node.purple text,.node.purple tspan{fill:#4e2f88}\n.node.purple .nodeLabel,.node.purple .nodeLabel p{color:#4e2f88}\n.node.gray .label-container{fill:#ededed;stroke:#cdcdcd}\n.node.gray text,.node.gray tspan{fill:#303030}\n.node.gray .nodeLabel,.node.gray .nodeLabel p{color:#303030}\n.node.red .label-container{fill:#fee1e0;stroke:#fc9592}\n.node.red text,.node.red tspan{fill:#911e1b}\n.node.red .nodeLabel,.node.red .nodeLabel p{color:#911e1b}\n.node foreignObject>div,.node .nodeLabel,.node .nodeLabel p{font:600 14px/1.1 \"Segoe UI\",\"Microsoft YaHei\",sans-serif!important;letter-spacing:normal;margin:0!important;padding:0!important}\n.node foreignObject>div{display:table-cell!important;height:24px;vertical-align:middle}\n.node.wide foreignObject>div{min-width:196px}\n.node .nodeLabel,.node .nodeLabel p{color:#6e5400}\n.labelBkg,span.edgeLabel,span.edgeLabel p{font:600 13px/24px \"Segoe UI\",\"Microsoft YaHei\",sans-serif!important;letter-spacing:-.08px;margin:0!important;padding:0!important;color:#6e5400;background-color:#fffbed}\n.labelBkg:has(span.edgeLabel:not(:empty)){box-sizing:border-box;padding:0 11px!important;border:1px solid #e5ddc3;border-radius:13px}\nmarker[id$=\"-pointEnd\"],marker[id$=\"-pointStart\"]{overflow:visible}\nmarker[id$=\"-pointEnd\"] path,marker[id$=\"-pointStart\"] path{fill:none!important;stroke:#888787;stroke-width:1.25px!important;stroke-dasharray:none!important;stroke-linecap:round;stroke-linejoin:round}\nmarker[id$=\"-pointEnd\"] path{d:path(\"M0 0 L5 5 L0 10\")}\nmarker[id$=\"-pointStart\"] path{d:path(\"M10 0 L5 5 L10 10\")}",
+  "elk": {
+    "preset": "legacy"
+  }
 }
