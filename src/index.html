@@ -61,6 +61,30 @@ section{display:grid;grid-template-rows:54px minmax(0,1fr) auto;min-height:0;min
 .bar select,.bar button{height:30px;font-size:13px}
 .bar select{padding:0 6px;max-width:136px}
 .bar .row{gap:6px}
+/* 页内放大和浏览器全屏都使用原来的预览面板，保留缩放工具 */
+#previewPanel{container:preview / inline-size}
+#previewPanel.is-viewing,#previewPanel:fullscreen{position:fixed;inset:0;z-index:10;width:100%;height:100%;background:var(--paper);border:0}
+#previewPanel::backdrop{background:var(--paper)}
+html:has(#previewPanel.is-viewing){overflow:hidden}
+.view-tools{display:flex;align-items:center;gap:5px;border-left:1px solid var(--hair);padding-left:10px;margin-left:5px}
+.view-tools button{gap:6px;padding:0 10px}
+.view-tools button[aria-pressed="true"]{background:var(--tip);color:var(--focus);border-color:var(--focus)}
+.view-tools button[aria-pressed="true"] .enter,.view-tools button[aria-pressed="false"] .exit{display:none}
+/* 依据面板实际宽度收起文字，兼容拖窄的预览区和手机 */
+@container preview (max-width:525px){
+ .view-tools button span{display:none}
+ .view-tools button{width:32px;padding:0}
+ #previewPanel .bar{padding-inline:12px}
+ #previewPanel .bar .row{gap:2px}
+}
+@container preview (max-width:405px){
+ #previewPanel .bar h2{display:none}
+ #previewPanel .bar .row{width:100%;gap:0}
+ #previewPanel .bar .bare{padding-inline:5px}
+ #previewPanel #zoom{min-width:45px}
+ #previewPanel #fit{padding-inline:7px}
+ .view-tools{margin-left:auto;padding-left:6px}
+}
 /* 代码编辑器同步行号，保持源文本不换行 */
 .edit{display:flex;min-height:0;background:var(--panel);padding:18px 0 0;box-shadow:0 0 0 0 inset}
 .edit:focus-within{box-shadow:inset 3px 0 var(--focus)}
@@ -143,10 +167,36 @@ dialog textarea{height:36vh;border:1px solid var(--hair);padding:10px}
          aria-orientation="vertical" aria-controls="sourcePanel" aria-valuenow="34"
          title="左右拖动调整宽度，双击恢复默认比例"></div>
     <section id="previewPanel" aria-label="实时预览">
-      <div class="bar"><h2>实时预览</h2><div class="row"><button id="out" class="bare" aria-label="缩小">−</button><button id="zoom" class="bare" title="点击恢复原始尺寸">100%</button><button id="in" class="bare" aria-label="放大">＋</button><button id="fit">适应窗口</button></div></div>
+      <div class="bar">
+        <h2>实时预览</h2>
+        <div class="row">
+          <button id="out" class="bare" aria-label="缩小">−</button>
+          <button id="zoom" class="bare" title="点击恢复原始尺寸">100%</button>
+          <button id="in" class="bare" aria-label="放大">＋</button>
+          <button id="fit">适应窗口</button>
+          <!-- 放大预览保留浏览器边框，全屏使用浏览器原生能力 -->
+          <div class="view-tools">
+            <button id="expandPreview" aria-label="放大预览" title="放大预览" aria-pressed="false">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path class="enter" d="M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7"/>
+                <path class="exit" d="M20 10h-6V4m0 6 7-7M4 14h6v6m0-6-7 7"/>
+              </svg>
+              <span>放大预览</span>
+            </button>
+            <button id="fullscreen" aria-label="全屏" title="全屏" aria-pressed="false">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path class="enter" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/>
+                <path class="exit" d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/>
+              </svg>
+              <span>全屏</span>
+            </button>
+          </div>
+        </div>
+      </div>
       <div class="view"><div id="scroll"><img alt="Mermaid 图表预览" id="diagram" hidden></div><pre id="error" role="alert" hidden></pre></div>
       <!-- 将当前流程图复制到已配置样式的编辑器 -->
       <div class="status"><span id="info" role="status">正在排版…</span><button class="bare" id="copyElk" title="复制带 ELK 布局的 Markdown，配色由 VS Code 或 Typora 提供" hidden disabled>复制 ELK 版</button><span id="size"></span></div>
+      <div id="notice" role="status" hidden></div>
     </section>
   </div>
   <!-- 在线版和单文件版共用公开说明与离线下载入口 -->
@@ -159,10 +209,10 @@ dialog textarea{height:36vh;border:1px solid var(--hair);padding:10px}
     </div>
   </footer>
 </main>
-<div id="notice" role="status" hidden></div>
 <!-- 离线帮助和剪贴板不可用时的手动复制 -->
 <dialog id="help">
   <h2>在其他编辑器里使用</h2>
+  <p>「放大预览」让图表占满网页，「全屏」会隐藏浏览器工具栏。按 Esc 或点击右上方的还原按钮退出。若浏览器限制全屏，调色台会自动放大预览。窄屏可点击「适应窗口」旁的两个图标。</p>
   <p>拖动源码与预览之间的分隔线，或选中分隔线后按左右方向键调整宽度。双击分隔线恢复默认比例。点击「隐藏源码」可展开预览，再点「显示源码」即可回到上次宽度。</p>
   <p>粘贴一张图的源码或完整的 mermaid 代码块，选好配色后点击「复制 Markdown」。支持图内 YAML 配置的编辑器可以直接预览和修改。已有标题会保留，主题和布局以当前选择为准。</p>
   <p>「通用 Markdown」使用本页内置的 Mermaid 12.4.1 预览复制结果。不同编辑器对主题样式和布局的支持程度不同。</p>

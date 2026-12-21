@@ -105,12 +105,92 @@ function toImage(svg, background) {
   return {width, height, blob, url:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(markup)};
 }
 
-// 大图按窗口缩放，导出尺寸保持不变。
+// 仅扩大预览区域，源码内容和分隔线位置不参与切换。
+const previewPanel = el('previewPanel');
+const expandPreview = el('expandPreview');
+const fullscreen = el('fullscreen');
+const pane = el('scroll');
+let expanded = false;
+let manualZoom = null;
+const previousViews = [];
+let pendingFullscreen;
+
+// 视口放大时浏览器可能清零滚动位置，提前保留当前图表的阅读状态。
+function readingPosition() {
+  return {zoom:manualZoom, left:pane.scrollLeft, top:pane.scrollTop};
+}
+
+// 进入放大或全屏前分别记录缩放和阅读位置，退出时逐层恢复。
+function updateView() {
+  const full = document.fullscreenElement === previewPanel;
+  const depth = Number(expanded) + Number(full);
+  if (depth === previousViews.length) return;
+  const entering = depth > previousViews.length;
+  if (entering) previousViews.push(pendingFullscreen ?? readingPosition());
+  pendingFullscreen = null;
+  const viewing = depth > 0;
+  previewPanel.classList.toggle('is-viewing',viewing);
+  for (const part of [document.querySelector('header'),document.querySelector('.controls'),sourcePanel,splitter,document.querySelector('footer')]) {
+    part.inert = viewing;
+  }
+  // 关闭原生全屏时，回到进入前的页内模式。
+  expandPreview.hidden = full;
+  for (const [button, active, label] of [
+    [expandPreview, expanded, expanded ? '还原预览' : '放大预览'],
+    [fullscreen, full, full ? '退出全屏' : '全屏']
+  ]) {
+    button.setAttribute('aria-pressed',String(active));
+    button.setAttribute('aria-label',label);
+    button.title = active ? label + ' (Esc)' : label;
+    button.querySelector('span').textContent = label;
+  }
+  if (entering) {
+    resize();
+    return;
+  }
+  const saved = previousViews.pop();
+  resize(saved.zoom);
+  pane.scrollTo(saved.left, saved.top);
+}
+
+// 浏览器禁止全屏时，仍提供占满网页的预览。
+expandPreview.onclick = () => {
+  expanded = !expanded;
+  updateView();
+};
+fullscreen.onclick = async () => {
+  if (document.fullscreenElement === previewPanel) {
+    await document.exitFullscreen();
+    return;
+  }
+  pendingFullscreen = readingPosition();
+  try {
+    await previewPanel.requestFullscreen();
+  } catch {
+    pendingFullscreen = null;
+    expanded = true;
+    updateView();
+    notify('当前浏览器未允许全屏，已放大预览');
+  }
+};
+document.addEventListener('fullscreenchange', updateView);
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || event.repeat || document.querySelector('dialog[open]')) return;
+  if (document.fullscreenElement === previewPanel) {
+    document.exitFullscreen();
+  } else if (expanded) {
+    expanded = false;
+    updateView();
+    expandPreview.focus({preventScroll:true});
+  }
+});
+
+// 放大模式允许小图进一步铺开，导出尺寸保持不变。
 function resize(ratio) {
   if (!current) return;
-  const pane = el('scroll');
-  const fit = Math.min((pane.clientWidth - 46) / current.width, (pane.clientHeight - 46) / current.height, 1.5);
-  zoom = ratio == null ? fit : Math.max(.05, Math.min(6, ratio));
+  const fit = Math.min((pane.clientWidth - 46) / current.width, (pane.clientHeight - 46) / current.height, previousViews.length ? 4 : 1.5);
+  manualZoom = ratio == null ? null : Math.max(.05, Math.min(6, ratio));
+  zoom = manualZoom ?? fit;
   diagram.width = Math.round(current.width * zoom);
   diagram.height = Math.round(current.height * zoom);
   el('zoom').textContent = Math.round(zoom * 100) + '%';
@@ -220,7 +300,7 @@ el('out').onclick = () => resize(zoom / 1.2);
 el('fit').onclick = () => resize();
 el('zoom').onclick = () => resize(1);
 el('guide').onclick = () => el('help').showModal();
-new ResizeObserver(() => resize()).observe(el('scroll'));
+new ResizeObserver(() => resize(manualZoom)).observe(pane);
 
 // 本地文件按当前主题命名，下载后释放地址。
 function save(blob, extension) {
