@@ -70,6 +70,19 @@ html:has(#previewPanel.is-viewing){overflow:hidden}
 .view-tools button{gap:6px;padding:0 10px}
 .view-tools button[aria-pressed="true"]{background:var(--tip);color:var(--focus);border-color:var(--focus)}
 .view-tools button[aria-pressed="true"] .enter,.view-tools button[aria-pressed="false"] .exit{display:none}
+/* 长时序图按宽度阅读，在较窄的预览区使用紧凑图标 */
+#fitWidth[aria-pressed="true"]{background:var(--tip);color:var(--focus);border-color:var(--focus)}
+@container preview (max-width:640px){
+ #fitWidth span{display:none}
+ #previewPanel #fitWidth{padding-inline:6px;margin-left:3px}
+ #previewPanel .bar:has(#fitWidth:not([hidden])) .view-tools button span{display:none}
+ #previewPanel .bar:has(#fitWidth:not([hidden])) .view-tools button{width:30px;padding:0}
+}
+@container preview (max-width:465px){
+ #previewPanel .bar:has(#fitWidth:not([hidden])) h2{display:none}
+ #previewPanel .bar:has(#fitWidth:not([hidden])) .row{width:100%;gap:0}
+ #previewPanel .bar:has(#fitWidth:not([hidden])) .view-tools{margin-left:auto;padding-left:4px}
+}
 /* 依据面板实际宽度收起文字，兼容拖窄的预览区和手机 */
 @container preview (max-width:525px){
  .view-tools button span{display:none}
@@ -174,6 +187,11 @@ dialog textarea{height:36vh;border:1px solid var(--hair);padding:10px}
           <button id="zoom" class="bare" title="点击恢复原始尺寸">100%</button>
           <button id="in" class="bare" aria-label="放大">＋</button>
           <button id="fit">适应窗口</button>
+          <!-- 时序图允许按宽度铺开，保留上下滚动空间 -->
+          <button id="fitWidth" title="适应宽度，上下滚动查看" aria-label="适应宽度" aria-pressed="false" hidden>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v14M21 5v14M6 12h12m-3-3 3 3-3 3M9 9l-3 3 3 3"/></svg>
+            <span>适应宽度</span>
+          </button>
           <!-- 放大预览保留浏览器边框，全屏使用浏览器原生能力 -->
           <div class="view-tools">
             <button id="expandPreview" aria-label="放大预览" title="放大预览" aria-pressed="false">
@@ -212,6 +230,7 @@ dialog textarea{height:36vh;border:1px solid var(--hair);padding:10px}
 <!-- 离线帮助和剪贴板不可用时的手动复制 -->
 <dialog id="help">
   <h2>在其他编辑器里使用</h2>
+  <p>长时序图默认保留可读字号。点击「适应宽度」可沿页面上下阅读，点击「适应窗口」可查看整张图。深色主题会压暗时序图的分区底色，保留源码中的颜色设置。</p>
   <p>「放大预览」让图表占满网页，「全屏」会隐藏浏览器工具栏。按 Esc 或点击右上方的还原按钮退出。若浏览器限制全屏，调色台会自动放大预览。窄屏可点击「适应窗口」旁的两个图标。</p>
   <p>拖动源码与预览之间的分隔线，或选中分隔线后按左右方向键调整宽度。双击分隔线恢复默认比例。点击「隐藏源码」可展开预览，再点「显示源码」即可回到上次宽度。</p>
   <p>粘贴一张图的源码或完整的 mermaid 代码块，选好配色后点击「复制 Markdown」。支持图内 YAML 配置的编辑器可以直接预览和修改。已有标题会保留，主题和布局以当前选择为准。</p>

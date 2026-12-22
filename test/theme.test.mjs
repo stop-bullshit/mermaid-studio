@@ -83,6 +83,45 @@ test('示例、Windows 换行与注释可正常读取', () => {
   }
 });
 
+// 深色时序图保留分区颜色源码，区块、消息和分支标签使用不同的明度。
+test('深色时序图处理显式分区背景并保持正文不变', () => {
+  const body = `%% 审稿示例
+sequenceDiagram
+    autonumber
+    box rgb(230,243,255) 审阅
+        participant B as 编辑
+    end
+    rect rgb(228,249,232)
+        alt 资料齐全
+            A->>B: 提交文章
+        else 暂缺材料
+            B-->>A: 请补充摘要
+        end
+    end`;
+  const input = readSource(fenced(body));
+  const result = readSource(portable(input, 'blue', true));
+  assert.equal(result.sequence, true);
+  assert.equal(result.body, body);
+  assert.match(result.meta.config.themeCSS, /rect\.rect\{filter:.*brightness\(/);
+  assert.equal(result.meta.config.themeVariables.signalTextColor, '#f1f5f9');
+  assert.equal(result.meta.config.themeVariables.loopTextColor, '#f1f5f9');
+  assert.ok(editorTheme('blue', true).themeCSS.includes(result.meta.config.themeCSS));
+});
+
+// 从 Markdown 粘回调色台后，明暗切换只撤回本工具追加的背景规则。
+test('主题反复切换不累积滤镜，保留自定义 CSS 和其他图表样式', () => {
+  const css = '.actor{font-weight:600}';
+  const source = readSource('---\nconfig:\n  themeCSS: "' + css + '"\n---\n' + examples.sequence);
+  const dark = portable(source,'green',true);
+  assert.equal(portable(readSource(dark),'green',true),dark);
+  assert.equal(readSource(portable(readSource(dark),'green',false)).meta.config.themeCSS,css);
+  for (const body of [examples.flow,'pie\n  "项目": 1']) {
+    const other = readSource(portable(readSource(body),'blue',true));
+    assert.equal(other.sequence,false);
+    assert.doesNotMatch(other.meta.config.themeCSS || '',/brightness\(/);
+  }
+});
+
 // 多图及旧初始化指令不能悄悄覆盖所选主题。
 test('提示空内容、多个代码块和旧版初始化指令', () => {
   assert.throws(() => readSource('  '), /输入/);

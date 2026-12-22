@@ -111,13 +111,14 @@ const expandPreview = el('expandPreview');
 const fullscreen = el('fullscreen');
 const pane = el('scroll');
 let expanded = false;
-let manualZoom = null;
+let zoomMode = 'auto';
+let renderedSource;
 const previousViews = [];
 let pendingFullscreen;
 
 // 视口放大时浏览器可能清零滚动位置，提前保留当前图表的阅读状态。
 function readingPosition() {
-  return {zoom:manualZoom, left:pane.scrollLeft, top:pane.scrollTop};
+  return {zoom:zoomMode, left:pane.scrollLeft, top:pane.scrollTop};
 }
 
 // 进入放大或全屏前分别记录缩放和阅读位置，退出时逐层恢复。
@@ -186,11 +187,19 @@ document.addEventListener('keydown', event => {
 });
 
 // 放大模式允许小图进一步铺开，导出尺寸保持不变。
-function resize(ratio) {
+function resize(mode = 'auto') {
   if (!current) return;
-  const fit = Math.min((pane.clientWidth - 46) / current.width, (pane.clientHeight - 46) / current.height, previousViews.length ? 4 : 1.5);
-  manualZoom = ratio == null ? null : Math.max(.05, Math.min(6, ratio));
-  zoom = manualZoom ?? fit;
+  const widthFit = (pane.clientWidth - 46) / current.width;
+  const fit = Math.min(widthFit, (pane.clientHeight - 46) / current.height, previousViews.length ? 4 : 1.5);
+  zoomMode = mode;
+  // 长时序图默认优先保证文字大小，允许滚动查看；适应窗口仍可看全图。
+  zoom = fit;
+  if (mode === 'auto' && current.sequence && fit < .8) {
+    zoom = Math.max(.8, Math.min(1, widthFit));
+  }
+  if (mode === 'width') zoom = Math.min(6, widthFit);
+  if (typeof mode === 'number') zoom = Math.max(.05, Math.min(6, mode));
+  el('fitWidth').setAttribute('aria-pressed', String(mode === 'width'));
   diagram.width = Math.round(current.width * zoom);
   diagram.height = Math.round(current.height * zoom);
   el('zoom').textContent = Math.round(zoom * 100) + '%';
@@ -218,10 +227,13 @@ async function draw(id) {
     await diagram.decode();
     if (id !== generation) return;
     // 保留通用版和带 ELK 布局的编辑器版，二者都可以继续编辑。
-    current = {...output, markdown:fenced(code), elk:parsed.flow ? fenced(editorDiagram(parsed)) : null, config};
+    current = {...output, markdown:fenced(code), elk:parsed.flow ? fenced(editorDiagram(parsed)) : null, config, sequence:parsed.sequence};
     el('copyElk').hidden = !parsed.flow;
+    el('fitWidth').hidden = !parsed.sequence;
     diagram.hidden = false;
-    resize();
+    // 同一张时序图切换配色时保留当前阅读倍率。
+    resize(parsed.sequence && renderedSource === source.value ? zoomMode : 'auto');
+    renderedSource = source.value;
     el('info').textContent = useElk ? 'Mermaid 12.4.1 · 编辑器布局' : 'Mermaid 12.4.1 · 通用主题';
     el('size').textContent = output.width + ' × ' + output.height;
     for (const button of actions) button.disabled = false;
@@ -297,10 +309,11 @@ source.oninput = () => update(300);
 source.onscroll = () => { el('lines').scrollTop = source.scrollTop; };
 el('in').onclick = () => resize(zoom * 1.2);
 el('out').onclick = () => resize(zoom / 1.2);
-el('fit').onclick = () => resize();
+el('fit').onclick = () => resize('fit');
+el('fitWidth').onclick = () => resize('width');
 el('zoom').onclick = () => resize(1);
 el('guide').onclick = () => el('help').showModal();
-new ResizeObserver(() => resize(manualZoom)).observe(pane);
+new ResizeObserver(() => resize(zoomMode)).observe(pane);
 
 // 本地文件按当前主题命名，下载后释放地址。
 function save(blob, extension) {

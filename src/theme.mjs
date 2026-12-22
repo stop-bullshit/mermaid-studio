@@ -68,6 +68,9 @@ export const examples = {
     D --> E`
 };
 
+// 时序图显式指定的分区底色会覆盖主题，深色下保留色相并压低亮度。
+const darkRegions = 'rect.rect{filter:saturate(5) brightness(.26)!important}';
+
 // 编辑器使用标准 Mermaid 参数，布局由宿主提供。
 export function theme(key, dark, flow = true, body = null) {
   const [node, soft, ink, stroke, chip = soft, rim = stroke] = colors[key][dark ? 3 : 2];
@@ -85,12 +88,14 @@ export function theme(key, dark, flow = true, body = null) {
   };
   if (!flow) {
     // 时序图沿用主色，区分生命线、消息和注释。
-    const text = dark ? '#ededed' : '#252525';
+    const text = dark ? '#f1f5f9' : '#252525';
+    const caption = !dark && key === 'blue' ? '#0056ad' : ink;
+    const signal = dark ? '#b7c4d3' : '#626c79';
     Object.assign(config.themeVariables, {
-      actorBkg: node, actorBorder: stroke, actorTextColor: ink, actorLineColor: wire,
-      signalColor: wire, signalTextColor: text, sequenceNumberColor: dark ? '#16181d' : '#ffffff',
-      noteBkgColor: soft, noteTextColor: ink, noteBorderColor: stroke, labelBoxBkgColor: node,
-      labelBoxBorderColor: stroke, labelTextColor: ink, loopTextColor: text
+      actorBkg: node, actorBorder: stroke, actorTextColor: caption, actorLineColor: signal,
+      signalColor: signal, signalTextColor: text, sequenceNumberColor: dark ? '#16181d' : '#ffffff',
+      noteBkgColor: soft, noteTextColor: caption, noteBorderColor: stroke, labelBoxBkgColor: node,
+      labelBoxBorderColor: dark ? '#92a8c0' : stroke, labelTextColor: caption, loopTextColor: text
     });
     return config;
   }
@@ -142,6 +147,8 @@ marker[id$="-pointStart"] path{d:path("M10 0 L5 5 L10 10")}
 .node foreignObject>div,.labelBkg{white-space: normal !important; overflow-wrap: anywhere !important; text-wrap: balance !important;}
 .node foreignObject,.edgeLabels foreignObject{overflow:visible!important}
 .node foreignObject[width]>div{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content!important;height:auto!important;min-height:24px;display:grid!important;align-items:center;}`;
+  // 下载的深色主题也适配时序图中的 rect 和 box 区域。
+  if (dark) config.themeCSS += '\n' + darkRegions;
   return config;
 }
 
@@ -174,18 +181,26 @@ export function readSource(text) {
   if (header) body = body.slice(header[0].length).trim();
   if (!body) throw Error('请在源码区输入 Mermaid 图。');
   if (/%%\{\s*(?:init|initialize)\s*:/i.test(body)) throw Error('请移除旧版 %%{init}%% 指令，再选择配色。');
-  const flow = /^(?:flowchart|graph)\b/i.test(body.replace(/^\s*%%[^\n]*/gm, '').trimStart());
-  return {body, meta, flow, input};
+  const start = body.replace(/^\s*%%[^\n]*/gm, '').trimStart();
+  const flow = /^(?:flowchart|graph)\b/i.test(start);
+  const sequence = /^sequenceDiagram\b/i.test(start);
+  return {body, meta, flow, sequence, input};
 }
 
 // 输出标准 Markdown 代码块，去除离线预览专用的布局名称。
 export function portable(source, key, dark) {
-  const {body, meta, flow} = source;
+  const {body, meta, flow, sequence} = source;
   const original = meta.config || {};
   const style = theme(key, dark, flow, body);
   const config = {...original, ...style};
   delete config.layout;
   if (flow) config.flowchart = {...original.flowchart, ...style.flowchart};
+  // 保留原有自定义样式，重新导入或切换明暗时只替换本工具的分区规则。
+  if (sequence) {
+    const css = (original.themeCSS || '').replaceAll(darkRegions, '').trim();
+    config.themeCSS = [css, dark && darkRegions].filter(Boolean).join('\n');
+    if (!config.themeCSS) delete config.themeCSS;
+  }
   const header = stringify({...meta, config}, {lineWidth: 0}).trimEnd();
   return '---\n' + header + '\n---\n' + body;
 }
